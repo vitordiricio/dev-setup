@@ -96,6 +96,16 @@ class ConfigurationTests(unittest.TestCase):
             bash=changes[user/'.bashrc'];subprocess.run(['bash','-n'],input=bash,text=True,check=True)
             self.assertIn('--no-daemon',bash)
             self.assertNotIn('dangerously',json.dumps(changes[path]))
+    def test_bash_wrapper_preserves_args_and_adds_no_daemon_only_once(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);fake=root/'codex';fake.write_text('#!/bin/sh\nprintf "%s\\n" "$@"\n');fake.chmod(0o755)
+            block=shell_block(root/'app')
+            setup='python3() { return 0; }; HC_TERMINAL_ID=t1; PROMPT_COMMAND="true;"; set -i\n'
+            script=setup+block+'\ncodex resume example\ncodex --no-daemon resume example\n'
+            result=subprocess.run(['bash','--noprofile','--norc'],input=script,text=True,capture_output=True,env=dict(os.environ,PATH=str(root)+':'+os.environ['PATH']))
+            self.assertEqual(result.returncode,0)
+            self.assertEqual(result.stdout.splitlines(),['--no-daemon','resume','example']*2)
+
     def test_trust_failure_restores_configs_and_keeps_backup(self):
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory);app=root/'app';user=root/'user';user.mkdir();backup=root/'backup';backup.mkdir()

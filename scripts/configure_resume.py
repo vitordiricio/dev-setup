@@ -45,7 +45,13 @@ if [[ $- == *i* && -n ${{HC_TERMINAL_ID:-}} && -z ${{__herdr_warp_root:-}} ]] &&
     fi
     # The core requires a terminal-local Codex process for reliable session identity.
     if ! declare -F codex >/dev/null && ! alias codex >/dev/null 2>&1; then
-        codex() {{ command codex --no-daemon "$@"; }}
+        codex() {{
+            local __herdr_warp_arg
+            for __herdr_warp_arg in "$@"; do
+                if [[ $__herdr_warp_arg == --no-daemon ]]; then command codex "$@"; return; fi
+            done
+            command codex --no-daemon "$@"
+        }}
     fi
     {call} shell-start --shell-pid "$$"
 fi

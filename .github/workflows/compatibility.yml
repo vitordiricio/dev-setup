@@ -35,7 +35,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install headless graphics dependencies
-        run: sudo apt-get update && sudo apt-get install -y xvfb libvulkan1 mesa-vulkan-drivers libxkbcommon0 libxcb1
+        run: sudo apt-get update && sudo apt-get install -y xvfb libvulkan1 mesa-vulkan-drivers libxkbcommon0 libxkbcommon-x11-0 libxcb1
       - name: Download and verify official Herdr artifact
         run: python3 scripts/ci_download_app.py '${{ matrix.release }}' "$RUNNER_TEMP/herdr"
       - name: Check all five modules in native runtime
