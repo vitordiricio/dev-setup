@@ -4,11 +4,14 @@ import test from 'node:test';
 
 const source = name => fs.readFileSync(new URL(`../customizations/mods/${name}`, import.meta.url), 'utf8');
 const moduleURL = text => 'data:text/javascript;base64,' + Buffer.from(text).toString('base64');
+const presentation = fs.readFileSync(new URL('../customizations/lib/presentation.js', import.meta.url), 'utf8');
+const presentationURL = moduleURL(presentation);
 const names = source('warp-spaces/session-name.js');
-const namesURL = moduleURL(names);
+const namesURL = moduleURL(names.replace('"./presentation.js"', JSON.stringify(presentationURL)));
 const { sessionName } = await import(namesURL);
+const { tabLabel, storedObject, storedArray, wheelCommand, childStatus, visibleAgents, activeRow } = await import(presentationURL);
 const { tabGroups, panelLabel, focusPanel } = await import(moduleURL(
-  source('warp-spaces/details.js').replace('"./session-name.js"', JSON.stringify(namesURL))));
+  source('warp-spaces/details.js').replace('"./presentation.js"', JSON.stringify(presentationURL))));
 
 test('agent and detail helpers share session name rules', () => {
   assert.equal(names, source('warp-agents/session-name.js'));
@@ -19,7 +22,61 @@ test('agent and detail helpers share session name rules', () => {
   assert.equal(sessionName(null, { ...agent, title: 'Refinar layout' }), 'Refinar layout');
   assert.equal(sessionName({ named: true, name: 'Manual' }, agent), 'Manual');
   assert.equal(sessionName({ named: true, name: '123' }, agent), '123');
-  assert.equal(sessionName(null, { ...agent, title: '✨ Renomeada' }), 'Renomeada');
+  assert.equal(sessionName(null, { ...agent, title: '✨ Renomeada' }), '✨ Renomeada');
+});
+
+test('native program-named tabs follow the conversation; manual and pane names survive', () => {
+  const agent = { pane: 'a', terminal: 't1', tab: 'tab', title: '[ . ] [session] Name',
+                  program: { name: 'Claude Code', key: 'claude', agent: true } };
+  const auto = { id: 'tab', named: true, name: 'Claude Code' };
+  assert.equal(tabLabel(auto, [agent]), '[session] Name');
+  assert.equal(sessionName(auto, agent), '[session] Name');
+  assert.equal(tabLabel({ ...auto, name: 'Manual' }, [agent]), 'Manual');
+  assert.equal(panelLabel({ ...agent, name: 'Review' }, auto, 2), 'Review');
+  assert.equal(sessionName(null, { ...agent, pane_name: 'Review' }), 'Review');
+  assert.equal(panelLabel(agent, auto, 1), '[session] Name');
+  assert.equal(sessionName(null, { ...agent, title: '✋ [session] Name' }), '[session] Name');
+});
+
+test('damaged saved preferences fall back without losing the view', () => {
+  for (const value of ['broken{', 'null', 'true', '42']) {
+    const storage = { getItem: () => value };
+    assert.deepEqual(storedObject(storage, 'state'), {});
+    assert.deepEqual(storedArray(storage, 'state'), []);
+  }
+  assert.deepEqual(storedArray({ getItem: () => '["t1",42,null]' }, 'pins'), ['t1']);
+  assert.deepEqual(storedObject({ getItem: () => '{"x":1}' }, 'state'), { x: 1 });
+});
+
+test('a smooth touchpad gesture is accumulated and rate limited; wheel notches stay discrete', () => {
+  const state = { acc: 0, steps: 0, at: 0, last: 0 };
+  for (let i = 0; i < 9; i++) assert.equal(wheelCommand(state, { delta: { y: 2 } }, 1000 + i), null);
+  assert.equal(wheelCommand(state, { delta: { y: 2 } }, 1009), 'tab.prev');
+  assert.equal(wheelCommand(state, { delta: { y: 60 } }, 1010), null);
+  assert.equal(wheelCommand(state, { delta: { y: 1 } }, 1110), 'tab.prev');
+  assert.equal(wheelCommand(state, { delta: { y: -20 }, touch_phase: 'started' }, 1500), 'tab.next');
+  assert.equal(wheelCommand(state, { delta_lines: { y: 1 } }, 1501), 'tab.prev');
+  assert.equal(wheelCommand(state, { delta: { y: 0 } }, 1502), null);
+});
+
+test('kept children retain done, are not duplicated and native pinned entries remain visible', () => {
+  const parent = { address: 't1' }, child = { address: 't2', status: 'done' };
+  const all = [{ address: 't2', parent: 't1', state: 'live' }];
+  assert.equal(childStatus(child, new Map([['t2', 'done']])), 'done');
+  assert.equal(childStatus(child, new Map()), 'idle');
+  assert.deepEqual(visibleAgents([parent, child], all, false), [parent]);
+  assert.deepEqual(visibleAgents([parent, { ...child, pinned: true }], all, false), [parent, { ...child, pinned: true }]);
+  assert.deepEqual(visibleAgents([parent, child], all, true), [parent, child]);
+});
+
+test('active-space scrolling falls back to its card when its details are folded', () => {
+  const space = { id: 'space', tabs: [{ id: 'tab', active: true }] };
+  const rows = [{ key: 'card-space' }, { key: 'details-tab' }];
+  assert.equal(activeRow(rows, space, true), 1);
+  assert.equal(activeRow(rows, space, false), 0);
+  assert.equal(activeRow(rows.slice(0, 1), space, true), 0);
+  assert.equal(activeRow([{ key: 'tree-space' }], space, true), 0);
+  assert.equal(activeRow([], space, true), -1);
 });
 
 test('panels retain real tab boundaries, split order and remote ids', () => {

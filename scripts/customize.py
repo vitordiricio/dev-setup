@@ -33,3 +33,9 @@ def apply_customizations(output, root):
             raise ValueError(f"Customization result mismatch: {relative}")
         path.write_text(result, encoding="utf-8")
     shutil.copytree(root / "customizations/mods", output / "mods", dirs_exist_ok=True)
+    # Keep one authored source in the repository; package a local copy in each
+    # mod because Herdr deliberately isolates imports between different mods.
+    library = root / "customizations/lib"
+    if library.is_dir():
+        for mod in (output / "mods").glob("warp-*"):
+            shutil.copytree(library, mod, dirs_exist_ok=True)

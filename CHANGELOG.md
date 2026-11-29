@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-11-29 — componentes nativos e compatibilidade com Herdr 0.1.18
+
+- Files, Changes, cabeçalhos de painéis e status passam a usar os componentes nativos do app, recebendo suas correções sem reinstalar o tema. O pacote gera quatro mods próprios em vez de oito; clones antigos não são apagados.
+- Modos compacto/detalhado, conectores, splits, ícones, toggles e tema preservados.
+- Rolagem suave com limiar/intervalo, acompanhamento da aba ativa e proteção de preferências inválidas.
+- Títulos de conversas em abas criadas pelo menu, nomes manuais de painéis e preservação de emojis/títulos entre colchetes.
+- Pinagem de agentes nativa com migração dos pins locais; agentes vistos deixam Done; subagentes mantidos conservam seu estado e não aparecem duplicados.
+- Sidebar usa leituras de refs/diffs Git em vez de status completo, com concorrência limitada, pausa quando inativa e cancelamento de observadores sem uso.
+- Regras comuns de apresentação em um módulo próprio; dependências Noctua reduzidas a 46 entradas verificadas. Versão mínima do app: 0.1.18.
+- Instalador, testes e documentação atualizados; validação com App 0.1.18 e Core 0.1.22. Estado de sessões e configurações pessoais continuam fora do repositório.
+
 ## 2026-11-07 — mensagens automáticas do core
 
 - O instalador passa a definir `notes = false` em toda instalação, inclusive quando a configuração anterior está `true`.

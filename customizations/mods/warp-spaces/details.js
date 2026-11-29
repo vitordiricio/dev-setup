@@ -1,5 +1,5 @@
 // Sidebar navigation uses the existing tab boundaries and preserves pane order.
-import { sessionName } from "./session-name.js";
+import { sessionName, manualTabName } from "./presentation.js";
 export const DETAILS = "warp.sidebar.detailed";
 export const CLOSED_DETAILS = "warp.sidebar.details-closed";
 
@@ -8,7 +8,8 @@ export function tabGroups(space, allPanes) {
 }
 
 export function panelLabel(pane, tab, count) {
-  if (count === 1 && tab.named) return tab.name;
+  if (pane.name?.trim()) return pane.name;
+  if (count === 1 && manualTabName(tab, pane.program)) return tab.name;
   if (!pane.terminal) return pane.title || pane.mod || "Panel";
   return sessionName(null, pane) || pane.program?.name || "Terminal";
 }

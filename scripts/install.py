@@ -87,6 +87,10 @@ def node(tree, identifier):
 def make_layout(source, version):
     tree = load_json(source / "layouts/noctua.json")
     tree = json.loads(json.dumps(tree).replace('"noctua-', '"warp-'))
+    # These references follow the installed Herdr release; never clone them.
+    for identifier, native in {"files": "files", "changes": "changes",
+                               "status": "workspace-status"}.items():
+        node(tree, identifier)["content"]["mod"] = native
     tree.update(cloned_from={"name": "noctua", "version": version},
                 theme="warp-gruvbox", font="JetBrainsMono Nerd Font", font_size=13,
                 terminal_opacity=0.84, ui_font="Roboto", preview="layouts/warp-gruvbox.svg")
@@ -100,6 +104,7 @@ def make_layout(source, version):
                 border={"width": 1, "color": "border"},
                 focus={"width": 1, "color": "border"})
     pane["header"].update(height=24, reveal="hover")
+    pane["header"]["content"]["mod"] = "pane"
     return tree
 
 
@@ -115,6 +120,9 @@ def build(source, output, metadata):
     apply(output, ROOT / "assets/warp")
     apply_titles(output)
     apply_customizations(output, ROOT)
+    for part in PARTS:
+        shutil.copy2(ROOT / "licenses/Herdr-Apache-2.0.txt",
+                     output / "mods" / f"warp-{part}" / "LICENSE-Herdr-Apache-2.0.txt")
     shutil.copy2(ROOT / "licenses/Warp-AGPL-3.0.txt",
                  output / "mods/warp-chrome/LICENSE-Warp-AGPL-3.0.txt")
     shutil.copytree(ROOT / "fonts", output / "fonts")
@@ -123,6 +131,17 @@ def build(source, output, metadata):
     write_json(output / "layouts/warp-gruvbox.json",
                make_layout(source, metadata["herdr_version"]))
     shutil.copy2(ROOT / "layouts/warp-gruvbox.svg", output / "layouts/warp-gruvbox.svg")
+
+
+def require_supported_app(metadata):
+    if not shutil.which("herdr-app"):
+        raise ValueError("Instale o Herdr App antes de aplicar esta personalização.")
+    result = subprocess.run(["herdr-app", "--version"], capture_output=True, text=True, check=True)
+    import re
+    match = re.search(r"\b(\d+)\.(\d+)\.(\d+)\b", result.stdout)
+    minimum = tuple(map(int, metadata["minimum_app_version"].split(".")))
+    if not match or tuple(map(int, match.groups())) < minimum:
+        raise ValueError(f"Esta versão requer Herdr App {metadata['minimum_app_version']} ou posterior.")
 
 
 def prepare_keys(home, output):
@@ -257,6 +276,7 @@ def main():
     if args.activate and not args.dry_run and not shutil.which("herdr-app"):
         parser.error("--activate requer herdr-app no PATH e uma janela aberta.")
     metadata = load_json(ROOT / "upstream.json")
+    require_supported_app(metadata)
     with tempfile.TemporaryDirectory(prefix="herdr-warp-") as directory:
         work = Path(directory)
         source, output = work / "source", work / "output"

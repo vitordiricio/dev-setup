@@ -6,9 +6,6 @@
     "layouts/noctua.json": "ca6587a15fe19a7999180c8c31e86f5a821ccc9434d5a6ab7174b5fc522fd4c6",
     "mods/noctua-agents/main.js": "5ef0f596b1600b203f42ad5d71af6e6e7ce678c2dc82c8b69c0b98c3e5da1af9",
     "mods/noctua-agents/mod.json": "9990dc9eb8ac4c956f1d6f49ff1bf1691dc7eae7a38865c82ef5b9b229839a20",
-    "mods/noctua-changes/changes.svg": "8370414f7d5bd16e2a21e0b83c4e95c75674bd241ce4d83cf91762d620647fb3",
-    "mods/noctua-changes/main.js": "d3934204e6cc2678b2d1cc6044aa94b1da887db543b695e53e32afb7db0afa5a",
-    "mods/noctua-changes/mod.json": "e8e0a91d23a0addf19f9f4dab48f597f252a1d44e5063e4d6ae884a88cbf735d",
     "mods/noctua-chrome/archive.svg": "bcb4f7103eef0133d0fae701ed5b74c8a531e20f4d38d4f37a1a83af6b582540",
     "mods/noctua-chrome/branch.svg": "45c696f0f646e9471e9c77aa9e237c17c784cb3d8aaecf47bf5c6e05e7e67fcd",
     "mods/noctua-chrome/check.svg": "bb1d520e122285018a0b9d257b7f73d78156337a09706da2b5619a75c45aa231",
@@ -48,24 +45,16 @@
     "mods/noctua-chrome/square.svg": "e475514f8a336eaa799db562ec89a87eacc5e9202c1b1f0e0ab387b6334b0d1b",
     "mods/noctua-chrome/terminal.svg": "a6f93e62a6ec412e6a214849be5b566cd21cff81d5570891c2e04e96c4dd964e",
     "mods/noctua-chrome/x.svg": "c1e53fc9bbe1a0a0b8183bcacf5ab7dbf160fd1f082594de3dcbba1cd5a71614",
-    "mods/noctua-files/chevron-down.svg": "be2f2e86753c4c6bc19b1cc196611b18597cc7a553580ed2bdf80f26a5e2440d",
-    "mods/noctua-files/chevron-right.svg": "280d2c796344a22fb6cb7086edc90868a27c7812405cffb9be66a3c5835aa898",
-    "mods/noctua-files/file.svg": "aad5bc0712faa95774727b83b9b7d1bc3ff28d781a838fc7693b9c9ae7383a4b",
-    "mods/noctua-files/folder.svg": "9d7567649afffe0523114fcff3ac9da0504ac24cabc35e0b1dc0a4d90a34beb8",
-    "mods/noctua-files/main.js": "8afd954d2606fcff09b8146a12e66cdd46d6a098d18b8d592af16cecf1f64717",
-    "mods/noctua-files/mod.json": "e8e0a91d23a0addf19f9f4dab48f597f252a1d44e5063e4d6ae884a88cbf735d",
-    "mods/noctua-pane/close.svg": "532eb25ce41976594b69b3735e1e2f892f18f39288da7e420832b9ee66dc4ff6",
-    "mods/noctua-pane/main.js": "b895f76dd3490e6074ad6f3c00c9657c2cb2b6debe9e3731a3da51132b1c2b74",
-    "mods/noctua-pane/mod.json": "a10f79e972a197d0d51b37009180ac0e5518add50d601844b73cfb06539e2989",
-    "mods/noctua-pane/split-down.svg": "a9cbd394b0fe8bbb1881480dfb84072c2493f85e335b0b4c7de94b53d4a10d69",
-    "mods/noctua-pane/split-right.svg": "55b7bb600aad8463103f8848219ca8bcdc4cc620cdcb52325dde007f8275a637",
-    "mods/noctua-pane/unzoom.svg": "a061af514f83278f3b5f0bea6388b116ce66969897b202cd5709f4970b8750c6",
-    "mods/noctua-pane/zoom.svg": "e2d29d06235819c0b617029291adc8a9f4d31dc59264a50e97e55470e9ad2823",
     "mods/noctua-spaces/main.js": "eb0c2d2432e3bbc9c851d9cfbe4a71a68205569e7f4a5762954d86407e167b9c",
     "mods/noctua-spaces/mod.json": "8357ce89d375376872b6db414b9555b26936b2e9d61e44275dc2e2bfe2a5783e",
-    "mods/noctua-status/main.js": "079fc33f1ec2e5afcb7b6343a1a2afbc1cb34cb04a2a9bd77c22d152a1cdba91",
-    "mods/noctua-status/mod.json": "2a35500682c618b62e748231312c1f51d55d00209ba54de3527dbb82fd0d6461",
     "mods/noctua-tabs/main.js": "75ce2141953cb1ce0de4498321fff070a9db93a5d279ebe4bb36b4e291add518",
     "mods/noctua-tabs/mod.json": "bd2a09edf56933dd318e75ce134b2c48aed56010b825f3c936f92a995e686c4d"
-  }
+  },
+  "minimum_app_version": "0.1.18",
+  "native_mods": [
+    "files",
+    "changes",
+    "pane",
+    "workspace-status"
+  ]
 }

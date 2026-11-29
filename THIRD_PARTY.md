@@ -17,6 +17,8 @@ Os scripts, a ilustração e a documentação originais de herdr-warp estão sob
 
 https://github.com/herdrdev/herdr-app — Apache-2.0. O Noctua se baseia nos mods do Herdr. O app, seu core e seus assets de programas não são incluídos. Uma cópia do aviso de licença está em [`licenses/Herdr-Apache-2.0.txt`](licenses/Herdr-Apache-2.0.txt).
 
+Na atualização validada com Herdr 0.1.18, as regras de rolagem suave, migração de pins e apresentação de subagentes foram adaptadas dos componentes Apache-2.0 atuais. Os mods gerados incluem o aviso Apache-2.0. Files, Changes, pane e workspace-status são usados diretamente da instalação do Herdr, sem cópias neste pacote. A fonte Noctua continua fixada e necessária somente para o layout de origem e os quatro mods de apresentação; a pendência acima permanece.
+
 ## Warp
 
 https://github.com/warpdotdev/warp — revisão de referência `f7fc2f2a08a3aa446baa23960710e630c5defd6e`.

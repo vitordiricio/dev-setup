@@ -9,10 +9,28 @@ import tomllib
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from install import disable_notes, install, obtain_source, prepare_keys
+from install import disable_notes, install, obtain_source, prepare_keys, make_layout
 
 
 class InstallerTests(unittest.TestCase):
+    def test_layout_uses_native_panels_and_only_four_feature_mods(self):
+        from install import node
+        from style import PARTS
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder)
+            (source / 'layouts').mkdir()
+            original = {'id': 'root', 'children': [
+                {'id': name} for name in ['sidebar', 'brand', 'tabs', 'sidebar-footer', 'status', 'files', 'changes']
+            ] + [{'id': 'work-body'}, {'id': 'main', 'content': {'pane': {'header': {'content': {'mod': 'noctua-pane'}}}}}]}
+            for name in ['files', 'changes', 'status']:
+                next(n for n in original['children'] if n['id'] == name)['content'] = {'mod': 'noctua-' + name}
+            (source / 'layouts/noctua.json').write_text(json.dumps(original))
+            layout = make_layout(source, '0.1.13')
+            for name, mod in [('files', 'files'), ('changes', 'changes'), ('status', 'workspace-status')]:
+                self.assertEqual(node(layout, name)['content']['mod'], mod)
+            self.assertEqual(node(layout, 'main')['content']['pane']['header']['content']['mod'], 'pane')
+            self.assertEqual(PARTS, ['chrome', 'spaces', 'agents', 'tabs'])
+
     def test_dry_run_does_not_create_destination(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

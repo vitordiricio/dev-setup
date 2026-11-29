@@ -2,7 +2,9 @@
 
 from pathlib import Path
 import json, shutil, re
-PARTS = ['chrome', 'spaces', 'agents', 'tabs', 'pane', 'status', 'files', 'changes']
+# Only the feature/presentation mods are customized. Terminal framing, file
+# browsing, diffs and the status bar stay on Herdr's live shipped components.
+PARTS = ['chrome', 'spaces', 'agents', 'tabs']
 
 def replace(text, old, new, count=None):
     if old not in text:
@@ -13,7 +15,7 @@ def apply(HOME, assets):
     for part in PARTS:
         path = HOME / 'mods' / f'warp-{part}' / 'main.js'
         text = path.read_text()
-        for other in PARTS:
+        for other in PARTS + ['pane', 'status', 'files', 'changes']:
             text = text.replace(f'mods/noctua-{other}', f'mods/warp-{other}')
             text = text.replace(f'mod: "noctua-{other}"', f'mod: "warp-{other}"')
         text = text.replace('const MONO = "Geist Mono";', 'const MONO = "Roboto";')
@@ -71,14 +73,6 @@ def apply(HOME, assets):
             text = text.replace('.h(28).px(10).gap(6)', '.h(24).px(8).gap(6)')
             text = replace(text, 'return h_flex().size_full()', 'return h_flex().size_full().border_b(1).border_color(t.border)')
             text = text.replace('.text_size(12).border(1).border_color(on ? t.selected : t.chrome).bg(on ? t.selected : t.chrome)', '.text_size(12).bg(on ? t.selected : t.chrome)')
-        if part == 'pane':
-            text = text.replace('.pl(10)', '.pl(8)').replace('.font_medium()', '.font_weight(400)')
-            text = text.replace('.text_size(12)\n      .text_color(t.dim)', '.text_size(10)\n      .text_color(t.muted)')
-        if part == 'status':
-            text = text.replace('const ink = spaceInk(spaces().find((s) => s.active)?.id, t);', 'const ink = t.muted;')
-            text = text.replace('.px(14).gap(14)', '.px(12).gap(12)').replace('.text_size(12).text_color(t.muted)', '.text_size(10).text_color(t.muted)')
-        if part in ('files', 'changes'):
-            text = text.replace('.h(28).flex_none().px(10).gap(8)', '.h(28).flex_none().px(8).gap(8)')
         path.write_text(text)
     chrome = HOME / 'mods/warp-chrome'
     for icon in ['terminal', 'folder']:
