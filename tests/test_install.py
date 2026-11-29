@@ -9,27 +9,21 @@ import tomllib
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from install import disable_notes, install, obtain_source, prepare_keys, make_layout
+from install import disable_notes, install, prepare_keys, make_layout
 
 
 class InstallerTests(unittest.TestCase):
-    def test_layout_uses_native_panels_and_only_four_feature_mods(self):
-        from install import node
-        from style import PARTS
+    def test_layout_uses_native_panels_and_owned_mods(self):
+        from install import node, build
+        layout = make_layout()
+        for name, mod in [('files','files'),('changes','changes'),('status','workspace-status')]:
+            self.assertEqual(node(layout,name)['content']['mod'],mod)
+        self.assertEqual(node(layout,'main')['content']['pane']['header']['content']['mod'],'pane')
+        self.assertNotIn('cloned_from',layout)
         with tempfile.TemporaryDirectory() as folder:
-            source = Path(folder)
-            (source / 'layouts').mkdir()
-            original = {'id': 'root', 'children': [
-                {'id': name} for name in ['sidebar', 'brand', 'tabs', 'sidebar-footer', 'status', 'files', 'changes']
-            ] + [{'id': 'work-body'}, {'id': 'main', 'content': {'pane': {'header': {'content': {'mod': 'noctua-pane'}}}}}]}
-            for name in ['files', 'changes', 'status']:
-                next(n for n in original['children'] if n['id'] == name)['content'] = {'mod': 'noctua-' + name}
-            (source / 'layouts/noctua.json').write_text(json.dumps(original))
-            layout = make_layout(source, '0.1.13')
-            for name, mod in [('files', 'files'), ('changes', 'changes'), ('status', 'workspace-status')]:
-                self.assertEqual(node(layout, name)['content']['mod'], mod)
-            self.assertEqual(node(layout, 'main')['content']['pane']['header']['content']['mod'], 'pane')
-            self.assertEqual(PARTS, ['chrome', 'spaces', 'agents', 'tabs'])
+            output=Path(folder)/'app'; build(output)
+            self.assertEqual({p.name for p in (output/'mods').iterdir()}, {'warp-'+n for n in ['chrome','spaces','agents','tabs','restore']})
+            self.assertTrue((output/'integrations/resume.py').exists())
 
     def test_dry_run_does_not_create_destination(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -73,17 +67,6 @@ class InstallerTests(unittest.TestCase):
             expected["terminal"]["ctrl-v"] = "terminal.paste"
             self.assertEqual(json.loads((output / "keys.json").read_text()), expected)
             self.assertEqual(json.loads((home / "keys.json").read_text()), original)
-
-    def test_wrong_dependency_hash_stops_before_installation(self):
-        with tempfile.TemporaryDirectory() as folder:
-            root = Path(folder)
-            source = root / "source"
-            source.mkdir()
-            (source / "file.js").write_text("changed upstream")
-            metadata = {"files": {"file.js": hashlib.sha256(b"expected").hexdigest()}}
-            with self.assertRaisesRegex(ValueError, "revisão esperada"):
-                obtain_source(metadata, root / "destination", source)
-            self.assertFalse((root / "destination").exists())
 
     def test_symlink_destination_is_rejected_before_any_write(self):
         with tempfile.TemporaryDirectory() as folder:

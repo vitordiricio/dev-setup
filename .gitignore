@@ -10,3 +10,4 @@ shared.json
 settings.json
 keys.json
 *.error
+node_modules/

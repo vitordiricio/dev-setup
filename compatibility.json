@@ -1,0 +1,16 @@
+{
+  "minimum_app_version": "0.1.18",
+  "minimum_core_version": "0.1.22",
+  "tested_app_version": "0.1.18",
+  "tested_core_version": "0.1.22",
+  "lucide_revision": "44bfe3f3ba0ec3667e1d282aa639e9f1c9bfb975",
+  "native_tabs_reference": "Herdr App 0.1.18 mods/tabs/main.js",
+  "baseline_linux_x86_64": {
+    "url": "https://releases.herdr.dev/app/0.1.18/herdr-app-linux-x86_64.tar.gz",
+    "sha256": "8a11edd79dd40b349f7286cf51910b62e21136daf8f03005a9fd2c4dc5830f83"
+  },
+  "baseline_core_linux_x86_64": {
+    "url": "https://releases.herdr.dev/core/0.1.22/herdr-core-linux-x86_64.tar.gz",
+    "sha256": "3054ec3992ce80c5715d721caa9dcefa6056721d15dc113f4750afce763ba5df"
+  }
+}

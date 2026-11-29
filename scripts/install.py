@@ -1,10 +1,8 @@
 #!/usr/bin/env python3
-"""Build the Warp customization from a pinned, separately obtained Noctua source."""
+"""Install owned Warp-style modules and native Herdr composition, without downloads."""
 
 import argparse
 from datetime import datetime, timezone
-import hashlib
-import io
 import json
 import os
 from pathlib import Path
@@ -12,17 +10,13 @@ import shutil
 import stat
 import subprocess
 import sys
-import tarfile
 import tempfile
-from urllib.request import urlopen
 
 try:
     import tomllib
 except ImportError:
     sys.exit("Erro: o instalador requer Python 3.11 ou posterior para validar TOML.")
 
-from style import PARTS, apply, apply_titles
-from customize import apply_customizations
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -36,44 +30,6 @@ def write_json(path, value):
     path.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
-def obtain_source(metadata, destination, local=None):
-    """Read only the allowlisted regular files, verifying every input hash."""
-    archive = None
-    if local is None:
-        url = (f"https://codeload.github.com/{metadata['repository']}/tar.gz/"
-               f"{metadata['revision']}")
-        print(f"Obtendo Noctua: {metadata['revision']}")
-        with urlopen(url, timeout=60) as response:
-            data = response.read(32 * 1024 * 1024 + 1)
-        if len(data) > 32 * 1024 * 1024:
-            raise ValueError("O arquivo de dependência excede o limite de tamanho.")
-        archive = tarfile.open(fileobj=io.BytesIO(data), mode="r:gz")
-    try:
-        for relative, expected in metadata["files"].items():
-            if Path(relative).is_absolute() or ".." in Path(relative).parts:
-                raise ValueError(f"Caminho inválido: {relative}")
-            if local is not None:
-                source = local / relative
-                if source.is_symlink() or not source.is_file():
-                    raise ValueError(f"Dependência ausente ou inválida: {relative}")
-                payload = source.read_bytes()
-            else:
-                prefix = f"noctua-layout-{metadata['revision']}/"
-                member = archive.getmember(prefix + relative)
-                if not member.isfile() or member.size > 4 * 1024 * 1024:
-                    raise ValueError(f"Entrada inválida: {relative}")
-                with archive.extractfile(member) as stream:
-                    payload = stream.read()
-            if hashlib.sha256(payload).hexdigest() != expected:
-                raise ValueError(f"Noctua não corresponde à revisão esperada: {relative}")
-            target = destination / relative
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes(payload)
-    finally:
-        if archive is not None:
-            archive.close()
-
-
 def node(tree, identifier):
     if tree.get("id") == identifier:
         return tree
@@ -84,53 +40,29 @@ def node(tree, identifier):
     return None
 
 
-def make_layout(source, version):
-    tree = load_json(source / "layouts/noctua.json")
-    tree = json.loads(json.dumps(tree).replace('"noctua-', '"warp-'))
-    # These references follow the installed Herdr release; never clone them.
-    for identifier, native in {"files": "files", "changes": "changes",
-                               "status": "workspace-status"}.items():
-        node(tree, identifier)["content"]["mod"] = native
-    tree.update(cloned_from={"name": "noctua", "version": version},
-                theme="warp-gruvbox", font="JetBrainsMono Nerd Font", font_size=13,
-                terminal_opacity=0.84, ui_font="Roboto", preview="layouts/warp-gruvbox.svg")
-    for identifier, pixels in {"sidebar": 248, "brand": 68, "tabs": 36,
-                               "sidebar-footer": 32, "status": 24}.items():
-        node(tree, identifier)["size"] = {"px": pixels}
-    node(tree, "work-body")["gap"] = 4
-    node(tree, "status")["hidden"] = True
-    pane = node(tree, "main")["content"]["pane"]
-    pane.update(gap=4, radius=4, background="canvas", lone=False,
-                border={"width": 1, "color": "border"},
-                focus={"width": 1, "color": "border"})
-    pane["header"].update(height=24, reveal="hover")
-    pane["header"]["content"]["mod"] = "pane"
-    return tree
+def make_layout():
+    return load_json(ROOT / "layouts/warp-gruvbox.json")
 
 
-def build(source, output, metadata):
-    for part in PARTS:
-        original = source / "mods" / f"noctua-{part}"
-        target = output / "mods" / f"warp-{part}"
-        shutil.copytree(original, target)
-        manifest = load_json(target / "mod.json")
-        manifest["cloned_from"] = {"name": f"noctua-{part}",
-                                   "version": metadata["herdr_version"]}
-        write_json(target / "mod.json", manifest)
-    apply(output, ROOT / "assets/warp")
-    apply_titles(output)
-    apply_customizations(output, ROOT)
-    for part in PARTS:
-        shutil.copy2(ROOT / "licenses/Herdr-Apache-2.0.txt",
-                     output / "mods" / f"warp-{part}" / "LICENSE-Herdr-Apache-2.0.txt")
-    shutil.copy2(ROOT / "licenses/Warp-AGPL-3.0.txt",
-                 output / "mods/warp-chrome/LICENSE-Warp-AGPL-3.0.txt")
-    shutil.copytree(ROOT / "fonts", output / "fonts")
-    shutil.copytree(ROOT / "themes", output / "themes")
+def build(output):
+    shutil.copytree(ROOT / "mods", output / "mods")
+    for target in (output / "mods").iterdir():
+        for helper in (ROOT / "lib").glob("*.js"):
+            shutil.copy2(helper, target / helper.name)
+        shutil.copy2(ROOT / "licenses/Herdr-Apache-2.0.txt", target / "LICENSE-Herdr-Apache-2.0.txt")
+    chrome = output / "mods/warp-chrome"
+    for asset in (ROOT / "assets/lucide").iterdir():
+        shutil.copy2(asset, chrome / ("LICENSE-Lucide" if asset.name == "LICENSE" else asset.name))
+    for asset in (ROOT / "assets/own").iterdir():
+        shutil.copy2(asset, chrome / asset.name)
+    for name in ["terminal", "folder"]:
+        shutil.copy2(ROOT / f"assets/warp/{name}.svg", chrome / f"warp-{name}.svg")
+    shutil.copy2(ROOT / "licenses/Warp-AGPL-3.0.txt", chrome / "LICENSE-Warp-AGPL-3.0.txt")
+    for name in ["fonts", "themes", "layouts"]:
+        shutil.copytree(ROOT / name, output / name)
     shutil.copytree(ROOT / "licenses", output / "licenses/herdr-warp")
-    write_json(output / "layouts/warp-gruvbox.json",
-               make_layout(source, metadata["herdr_version"]))
-    shutil.copy2(ROOT / "layouts/warp-gruvbox.svg", output / "layouts/warp-gruvbox.svg")
+    (output / "integrations").mkdir()
+    shutil.copy2(ROOT / "runtime/resume.py", output / "integrations/resume.py")
 
 
 def require_supported_app(metadata):
@@ -266,7 +198,8 @@ def main():
     parser.add_argument("--core-home", type=Path,
                         default=Path(os.environ.get("XDG_CONFIG_HOME") or "~/.config").expanduser() / "herdr-core",
                         help="Diretório do core para definir notes = false (padrão: XDG_CONFIG_HOME/herdr-core ou ~/.config/herdr-core)")
-    parser.add_argument("--noctua-source", type=Path, help="Cópia local da revisão Noctua fixada")
+    parser.add_argument("--resume", action="store_true", help="Ativar recuperação local de conversas em Bash/Linux e hooks silenciosos")
+    parser.add_argument("--user-home", type=Path, default=Path.home(), help="Home para .bashrc e configurações dos CLIs (com --resume)")
     parser.add_argument("--dry-run", action="store_true", help="Validar e listar sem alterar o destino")
     parser.add_argument("--ctrl-v", action="store_true", help="Mesclar somente Ctrl+V → colar em keys.json")
     parser.add_argument("--activate", action="store_true", help="Ativar o layout após instalar")
@@ -275,16 +208,26 @@ def main():
     args.core_home = args.core_home.expanduser().absolute()
     if args.activate and not args.dry_run and not shutil.which("herdr-app"):
         parser.error("--activate requer herdr-app no PATH e uma janela aberta.")
-    metadata = load_json(ROOT / "upstream.json")
+    metadata = load_json(ROOT / "compatibility.json")
     require_supported_app(metadata)
+    if args.resume:
+        from configure_resume import require_supported_core
+        require_supported_core(metadata)
     with tempfile.TemporaryDirectory(prefix="herdr-warp-") as directory:
         work = Path(directory)
-        source, output = work / "source", work / "output"
-        obtain_source(metadata, source, args.noctua_source)
-        build(source, output, metadata)
+        output = work / "output"
+        build(output)
         if args.ctrl_v:
             prepare_keys(args.home, output)
-        install(output, args.home, args.dry_run, core_home=args.core_home)
+        if args.resume:
+            from configure_resume import prepare, apply_resume
+            changes = prepare(args.home, args.user_home.expanduser().resolve())
+        backup = install(output, args.home, args.dry_run, core_home=args.core_home)
+        if args.resume:
+            if args.dry_run:
+                print("Resume: hooks silenciosos Claude/Codex/AGY e bloco Bash seriam configurados.")
+            else:
+                apply_resume(changes, args.home, args.user_home.expanduser().resolve(), backup)
     if args.activate and not args.dry_run:
         environment = dict(os.environ, HERDR_APP_HOME=str(args.home))
         subprocess.run(["herdr-app", "do", "layout.switch", "--name", "warp-gruvbox"],
@@ -296,5 +239,5 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except (OSError, ValueError, KeyError, tarfile.TarError, subprocess.CalledProcessError) as error:
+    except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as error:
         sys.exit(f"Erro: {error}")

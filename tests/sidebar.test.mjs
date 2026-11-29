@@ -2,19 +2,14 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-const source = name => fs.readFileSync(new URL(`../customizations/mods/${name}`, import.meta.url), 'utf8');
 const moduleURL = text => 'data:text/javascript;base64,' + Buffer.from(text).toString('base64');
-const presentation = fs.readFileSync(new URL('../customizations/lib/presentation.js', import.meta.url), 'utf8');
+const presentation = fs.readFileSync(new URL('../lib/presentation.js', import.meta.url), 'utf8');
 const presentationURL = moduleURL(presentation);
-const names = source('warp-spaces/session-name.js');
-const namesURL = moduleURL(names.replace('"./presentation.js"', JSON.stringify(presentationURL)));
-const { sessionName } = await import(namesURL);
-const { tabLabel, storedObject, storedArray, wheelCommand, childStatus, visibleAgents, activeRow } = await import(presentationURL);
-const { tabGroups, panelLabel, focusPanel } = await import(moduleURL(
-  source('warp-spaces/details.js').replace('"./presentation.js"', JSON.stringify(presentationURL))));
+const { sessionName, tabLabel, storedObject, storedArray, wheelCommand, childStatus, visibleAgents, activeRow } = await import(presentationURL);
+const details = fs.readFileSync(new URL('../lib/details.js', import.meta.url), 'utf8');
+const { tabGroups, panelLabel, focusPanel } = await import(moduleURL(details.replace('"./presentation.js"', JSON.stringify(presentationURL))));
 
 test('agent and detail helpers share session name rules', () => {
-  assert.equal(names, source('warp-agents/session-name.js'));
   const agent = { address: 't1b', terminal: 't1b', program: { key: 'claude', name: 'Claude Code', agent: true } };
   for (const title of ['', '1', '3', 't1b', 'Claude Code', 'claude', '~/project', '/work/project', 'user@host']) {
     assert.equal(sessionName({ named: false, name: '1' }, { ...agent, title }), '', title);

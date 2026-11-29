@@ -11,7 +11,6 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-from customize import apply_customizations, digest
 
 spec = importlib.util.spec_from_file_location("agy_title_install", ROOT / "integrations/antigravity/install.py")
 agy_install = importlib.util.module_from_spec(spec)
@@ -19,41 +18,6 @@ spec.loader.exec_module(agy_install)
 
 
 class CustomizationTests(unittest.TestCase):
-    def test_revision_guard_rejects_wrong_input_before_modification(self):
-        with tempfile.TemporaryDirectory() as folder:
-            root = Path(folder)
-            (root / "customizations").mkdir()
-            output = root / "output"
-            output.mkdir()
-            target = output / "main.js"
-            target.write_text("unexpected\n")
-            (root / "customizations/mods.json").write_text(json.dumps([
-                {"path": "main.js", "base_sha256": digest("expected\n"), "edits": []}
-            ]))
-            with self.assertRaisesRegex(ValueError, "baseline mismatch"):
-                apply_customizations(output, root)
-            self.assertEqual(target.read_text(), "unexpected\n")
-
-    def test_insertions_and_deletions_reproduce_verified_output(self):
-        with tempfile.TemporaryDirectory() as folder:
-            root = Path(folder)
-            (root / "customizations/mods").mkdir(parents=True)
-            output = root / "output"
-            output.mkdir()
-            (output / "main.js").write_text("first\nremoved\nlast\n")
-            expected = "first\nlast\nadded\n"
-            (root / "customizations/mods.json").write_text(json.dumps([
-                {"path": "main.js", "base_sha256": digest("first\nremoved\nlast\n"),
-                 "result_sha256": digest(expected), "edits": [
-                     {"start": 1, "end": 2, "text": ""},
-                     {"start": 3, "end": 3, "text": "added\n"},
-                 ]}
-            ]))
-            (root / "customizations/mods/helper.js").write_text("helper\n")
-            apply_customizations(output, root)
-            self.assertEqual((output / "main.js").read_text(), expected)
-            self.assertEqual((output / "mods/helper.js").read_text(), "helper\n")
-
     def test_agy_install_preserves_settings_permissions_and_backups(self):
         with tempfile.TemporaryDirectory() as folder:
             home = Path(folder) / "agy"

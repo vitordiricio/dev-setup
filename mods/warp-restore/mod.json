@@ -1,0 +1,11 @@
+{
+  "place": "none",
+  "title": "Session recovery",
+  "palette": [
+    {
+      "title": "Warp: session recovery status",
+      "command": "warp-restore.open",
+      "words": "restore resume sessions retomada"
+    }
+  ]
+}

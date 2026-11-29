@@ -1,0 +1,55 @@
+name: Compatibility
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 12 * * 1'
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+      - run: python3 -m unittest discover -s tests -v
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run lint
+      - run: npm test
+      - run: python3 scripts/check_compatibility.py
+  native:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        release: [baseline, latest]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - name: Install headless graphics dependencies
+        run: sudo apt-get update && sudo apt-get install -y xvfb libvulkan1 mesa-vulkan-drivers libxkbcommon0 libxcb1
+      - name: Download and verify official Herdr artifact
+        run: python3 scripts/ci_download_app.py '${{ matrix.release }}' "$RUNNER_TEMP/herdr"
+      - name: Check all five modules in native runtime
+        run: |
+          binary=$(find "$RUNNER_TEMP/herdr" -type f -name herdr-app -print -quit)
+          test -n "$binary"
+          export PATH="$(dirname "$binary"):$PATH"
+          unset WAYLAND_DISPLAY
+          xvfb-run -a python3 scripts/check_compatibility.py --native
+      - name: Download and verify official isolated core
+        run: python3 scripts/ci_download_app.py '${{ matrix.release }}' "$RUNNER_TEMP/core" core
+      - name: Exercise capture and recovery with a fake CLI
+        run: |
+          binary=$(find "$RUNNER_TEMP/core" -type f -name hc -print -quit)
+          test -n "$binary"
+          export PATH="$(dirname "$binary"):$PATH"
+          python3 tests/integration_recovery.py
