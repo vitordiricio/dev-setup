@@ -100,9 +100,9 @@ class ConfigurationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory);fake=root/'codex';fake.write_text('#!/bin/sh\nprintf "%s\\n" "$@"\n');fake.chmod(0o755)
             block=shell_block(root/'app')
-            setup='python3() { return 0; }; HC_TERMINAL_ID=t1; PROMPT_COMMAND="true;"; set -i\n'
+            setup='python3() { return 0; }; HC_TERMINAL_ID=t1; PROMPT_COMMAND="true;";\n'
             script=setup+block+'\ncodex resume example\ncodex --no-daemon resume example\n'
-            result=subprocess.run(['bash','--noprofile','--norc'],input=script,text=True,capture_output=True,env=dict(os.environ,PATH=str(root)+':'+os.environ['PATH']))
+            result=subprocess.run(['bash','--noprofile','--norc','-i'],input=script,text=True,capture_output=True,env=dict(os.environ,PATH=str(root)+':'+os.environ['PATH']))
             self.assertEqual(result.returncode,0)
             self.assertEqual(result.stdout.splitlines(),['--no-daemon','resume','example']*2)
 
