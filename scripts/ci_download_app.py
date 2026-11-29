@@ -25,4 +25,7 @@ if len(payload)>200*1024*1024 or hashlib.sha256(payload).hexdigest()!=target['sh
 root=Path(destination);root.mkdir(parents=True,exist_ok=True)
 archive=root/'app.tar.gz';archive.write_bytes(payload)
 with tarfile.open(archive) as source: source.extractall(root,filter='data')
+if product=='core' and not (root/'hc').exists():
+    if not (root/'herdr-core').is_file(): raise ValueError('Core executable missing')
+    (root/'hc').symlink_to('herdr-core')
 print('Verified artifact:',root)

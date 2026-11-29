@@ -49,7 +49,7 @@ jobs:
         run: python3 scripts/ci_download_app.py '${{ matrix.release }}' "$RUNNER_TEMP/core" core
       - name: Exercise capture and recovery with a fake CLI
         run: |
-          binary=$(find "$RUNNER_TEMP/core" -type f -name hc -print -quit)
+          binary=$(find -L "$RUNNER_TEMP/core" -type f -name hc -print -quit)
           test -n "$binary"
           export PATH="$(dirname "$binary"):$PATH"
           python3 tests/integration_recovery.py
