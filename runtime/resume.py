@@ -14,6 +14,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import termios
 import time
 import tomllib
 
@@ -238,7 +239,104 @@ def claim(store, core, terminal, boot, started_ms):
         return dict(record)
 
 
-def shell_start(store, core, shell_pid, runner=subprocess.run):
+def run_foreground(argv, *, cwd, check=False):
+    """Give the CLI its own foreground job, even while Bash reads .bashrc.
+
+    This standalone, single-threaded helper can safely use preexec_fn. A TTY
+    alone is insufficient: sharing Bash's process group makes the core clear
+    the agent report as though the shell had already returned to its prompt.
+    """
+    fd = 0
+    if not os.isatty(fd):
+        raise OSError('Session recovery requires a controlling terminal')
+    previous_group = os.tcgetpgrp(fd)
+    previous_modes = termios.tcgetattr(fd)
+
+    def child_setup():
+        os.setpgrp()
+        signal.signal(signal.SIGTTOU, signal.SIG_IGN)
+        os.tcsetpgrp(fd, os.getpgrp())
+        signal.signal(signal.SIGTTOU, signal.SIG_DFL)
+
+    try:
+        with subprocess.Popen(argv, cwd=cwd, preexec_fn=child_setup) as process:
+            code = process.wait()
+        if check and code:
+            raise subprocess.CalledProcessError(code, argv)
+        return subprocess.CompletedProcess(argv, code)
+    finally:
+        previous_ttou = signal.signal(signal.SIGTTOU, signal.SIG_IGN)
+        try:
+            os.tcsetpgrp(fd, previous_group)
+            termios.tcsetattr(fd, termios.TCSADRAIN, previous_modes)
+        except (OSError, termios.error):
+            pass  # The core may have closed the PTY during shutdown.
+        finally:
+            signal.signal(signal.SIGTTOU, previous_ttou)
+
+
+def process_info(pid):
+    """Linux process identity only; never inspect process output or transcripts."""
+    root = Path('/proc')/str(pid)
+    try:
+        fields = (root/'stat').read_text().rsplit(')', 1)[1].split()
+        argv = [part.decode(errors='replace') for part in (root/'cmdline').read_bytes().split(b'\0') if part]
+        return {'pid':pid, 'parent':int(fields[1]), 'group':int(fields[2]),
+                'foreground_group':int(fields[5]), 'started':int(fields[19]), 'argv':argv}
+    except (OSError, ValueError, IndexError):
+        return None
+
+
+def children_of(pid):
+    try:
+        return [int(value) for value in Path(f'/proc/{pid}/task/{pid}/children').read_text().split()]
+    except (OSError, ValueError):
+        return []
+
+
+def legacy_identity(store, core, terminal, record):
+    """Temporary display fallback for pre-fix helpers that are still running.
+
+    Require exact root -> our shell-start helper -> resume CLI ancestry and
+    conversation arguments. A retained app report or old session record alone
+    must never turn a normal shell into an agent in the UI.
+    """
+    if not record or not record.get('active') or terminal.get('state') != 'live':
+        return None
+    if record.get('namespace') != core.namespace or record.get('created_ms') != terminal.get('created_ms'):
+        return None
+    root_pid = terminal.get('pid')
+    foreground = terminal.get('foreground') or {}
+    if foreground.get('pid') != root_pid or foreground.get('name') not in SHELLS:
+        return None
+    helper_path = str(store.root.parent.parent/'integrations/resume.py')
+    expected = resume_argv(record['agent'], record['session_id'])[1:]
+    for helper_pid in children_of(root_pid):
+        helper = process_info(helper_pid)
+        if not helper or helper['parent'] != root_pid:
+            continue
+        args = helper['argv']
+        if helper_path not in args or 'shell-start' not in args or '--shell-pid' not in args:
+            continue
+        at = args.index('--shell-pid')
+        if args[at+1:at+2] != [str(root_pid)]:
+            continue
+        for child_pid in children_of(helper_pid):
+            child = process_info(child_pid)
+            if not child or child['parent'] != helper_pid or child['group'] != helper['group'] or child['foreground_group'] != helper['group']:
+                continue
+            if not child['argv'] or Path(child['argv'][0]).name not in AGENTS[record['agent']]:
+                continue
+            if child['argv'][1:] != expected:
+                continue
+            # Re-read to reject a process that exited/reused its PID during inspection.
+            if child != process_info(child_pid):
+                continue
+            return {'agent':record['agent'], 'pid':child_pid, 'started':child['started']}
+    return None
+
+
+def shell_start(store, core, shell_pid, runner=run_foreground):
     if not store.enabled() or shutting_down():
         return False
     terminal = root_terminal(core, shell_pid)
@@ -254,7 +352,7 @@ def shell_start(store, core, shell_pid, runner=subprocess.run):
         # Spawn directly on the startup shell's TTY. No hc send, eval, prompts, or new panes.
         result = runner(resume_argv(record['agent'], record['session_id']), cwd=record['cwd'], check=False)
         status = 'closed' if result.returncode == 0 else 'exit-error'
-    except OSError:
+    except (OSError, termios.error, subprocess.SubprocessError):
         status = 'launch-error'
     finally:
         signal.signal(signal.SIGINT, previous_sigint)
@@ -299,17 +397,21 @@ def sync(store, core, snapshot):
             session = discover_agy((terminal.get('foreground') or {}).get('pid'))
             if session:
                 register(store, core, terminal, 'agy', session, source='pid-lock')
+    identities = {}
     with store.locked() as state:
         for terminal in live:
             key = core.namespace+':'+terminal['address']; record = state['records'].get(key)
             if not record or record.get('created_ms') != terminal.get('created_ms'):
                 continue
-            if record['boot'] == boot and record.get('active') and not agent_kind(terminal) and time.time()*1000-record['captured_at']>10000:
+            identity = legacy_identity(store, core, terminal, record)
+            if identity:
+                identities[terminal['address']] = identity
+            if not identity and record['boot'] == boot and record.get('active') and not agent_kind(terminal) and time.time()*1000-record['captured_at']>10000:
                 foreground = (terminal.get('foreground') or {}).get('name')
                 if foreground in SHELLS:
                     record.update(active=False, status='closed')
         records = [dict(record) for record in state['records'].values() if record.get('namespace') == core.namespace]
-    return {'enabled':True,'records':records,'message':'Recovery runs from new root Bash shells after a new boot'}
+    return {'enabled':True,'records':records,'identities':identities,'message':'Recovery runs from new root Bash shells after a new boot'}
 
 
 def main():

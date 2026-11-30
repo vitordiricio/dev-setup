@@ -65,6 +65,21 @@ class RecoveryTests(unittest.TestCase):
             with self.assertRaises(ValueError):r.resume_argv('claude',identity)
         self.assertEqual(r.resume_argv('codex','thread-id'),['codex','--no-daemon','resume','thread-id'])
         self.assertEqual(r.resume_argv('agy','conversation-id'),['agy','--conversation','conversation-id'])
+    def test_legacy_display_requires_exact_live_helper_and_resume_process(self):
+        record=self.state();self.terminal['foreground']={'pid':os.getpid(),'name':'bash'}
+        root=os.getpid();helper=100001;child=100002
+        processes={helper:{'pid':helper,'parent':root,'argv':['python3',str(self.home/'integrations/resume.py'),'--home',str(self.home),'shell-start','--shell-pid',str(root)],'group':root},child:{'pid':child,'parent':helper,'argv':['claude','--resume','test-session'],'group':root,'foreground_group':root,'started':10}}
+        def children(pid):return {root:[helper],helper:[child]}.get(pid,[])
+        with patch.object(r,'children_of',side_effect=children),patch.object(r,'process_info',side_effect=lambda pid:processes.get(pid)):
+            self.assertEqual(r.legacy_identity(self.store,self.core,self.terminal,record),{'agent':'claude','pid':child,'started':10})
+            processes[child]['argv']=['claude','--resume','different-session']
+            self.assertIsNone(r.legacy_identity(self.store,self.core,self.terminal,record))
+            processes[child]['argv']=['bash']
+            self.assertIsNone(r.legacy_identity(self.store,self.core,self.terminal,record))
+            del processes[child]
+            self.assertIsNone(r.legacy_identity(self.store,self.core,self.terminal,record))
+        self.assertIsNone(r.legacy_identity(self.store,self.core,self.terminal,dict(record,active=False)))
+
     def test_failed_launch_has_one_attempt_and_returns_to_shell(self):
         with patch.dict(os.environ,{'HC_TERMINAL_ID':'t1'}),patch.object(r,'boot_info',return_value=('new',100)),patch.object(r,'shutting_down',return_value=False):
             def fail(*args,**kwargs):raise FileNotFoundError('missing CLI')

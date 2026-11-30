@@ -12,7 +12,7 @@ function find(node, id) {
   return null;
 }
 
-import { tabLabel, storedObject, wheelCommand } from "./presentation.js";
+import { tabLabel, storedObject, wheelCommand, presentedPanes } from "./presentation.js";
 
 export default class Tabs extends View {
   init() {
@@ -69,7 +69,7 @@ export default class Tabs extends View {
   }
 
   render() {
-    const t = theme();
+    const t = theme(), all = presentedPanes(panes(), shared("warp.resume.identities"));
     const space = spaces().find(p => p.active);
     const shown = space?.tabs ?? [];
     const active = shown.findIndex(tab => tab.active);
@@ -83,9 +83,9 @@ export default class Tabs extends View {
     const button = (id, label, action) => div().id(id).size(26).flex_none().flex().items_center().justify_center().rounded(6).text_color(t.dim).hover(s => s.bg(t.hover).text_color(t.foreground))
       .on_mouse_down("left", stop).on_click(action).child(label);
     const item = (c, i) => {
-      const lead = panes().find(p => p.tab === c.id && p.program?.agent) ?? panes().find(p => p.tab === c.id);
+      const lead = all.find(p => p.tab === c.id && p.program?.agent) ?? all.find(p => p.tab === c.id);
       const program = lead?.program;
-      const name = tabLabel(c, panes());
+      const name = tabLabel(c, all);
       return h_flex().id(`tab-${c.id}`).h(28).mx(2).min_w(120).max_w(240).px(8).gap(6).rounded(4).items_center().flex_none().text_size(12)
         // A rename or status dot on this or an earlier tab can push the active one out.
         .when(i <= active, el => el.on_size_change((_size, cx) => { this.scroll.scroll_to_item(active); cx.notify(); }))

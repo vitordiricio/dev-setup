@@ -5,7 +5,7 @@ import test from 'node:test';
 const moduleURL = text => 'data:text/javascript;base64,' + Buffer.from(text).toString('base64');
 const presentation = fs.readFileSync(new URL('../lib/presentation.js', import.meta.url), 'utf8');
 const presentationURL = moduleURL(presentation);
-const { sessionName, tabLabel, storedObject, storedArray, wheelCommand, childStatus, visibleAgents, activeRow } = await import(presentationURL);
+const { presentedPanes, sessionName, tabLabel, storedObject, storedArray, wheelCommand, childStatus, visibleAgents, activeRow } = await import(presentationURL);
 const details = fs.readFileSync(new URL('../lib/details.js', import.meta.url), 'utf8');
 const { tabGroups, panelLabel, focusPanel } = await import(moduleURL(details.replace('"./presentation.js"', JSON.stringify(presentationURL))));
 
@@ -101,4 +101,20 @@ test('navigation focuses the chosen panel and reveals a zoomed composition', () 
   const calls = [];
   focusPanel(pane, [{ pane: 'shell', tab: 'a', zoomed: true }, pane], (...args) => calls.push(args));
   assert.deepEqual(calls, [['pane.zoom', { pane: 'shell' }], ['pane.focus', { pane: 'agent' }]]);
+});
+
+test('legacy recovered agent labels require a fresh verified identity and preserve native programs', () => {
+  const bash = { terminal: 't1', tab: 'tab', title: 'Recovered conversation', program: { key: 'bash', name: 'bash', shell: true } };
+  const program = { key: 'claude', name: 'Claude Code', agent: true, shell: false, icon: 'icons/claude.svg' };
+  const identities = { t1: { program, expires: 2000 } };
+  const [presented] = presentedPanes([bash], identities, 1000);
+  assert.equal(presented.program, program);
+  assert.equal(tabLabel({ id: 'tab' }, [presented]), 'Recovered conversation');
+  assert.equal(bash.program.shell, true);
+  assert.equal(presentedPanes([bash], identities, 2000)[0], bash);
+  assert.equal(presentedPanes([bash], {}, 1000)[0], bash);
+  const editor = { ...bash, program: { key: 'vim', name: 'Vim' } };
+  assert.equal(presentedPanes([editor], identities, 1000)[0], editor);
+  const remote = { ...bash, terminal: 'remote/t1' };
+  assert.equal(presentedPanes([remote], { 'remote/t1': identities.t1 }, 1000)[0], remote);
 });

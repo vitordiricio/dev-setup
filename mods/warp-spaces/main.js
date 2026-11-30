@@ -2,7 +2,7 @@
 import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex, ScrollHandle } from "gpui-base";
 import { spaces, panes, machines, run, openOverlay, shared, setShared, theme, checking, nextCommand } from "herdr";
-import { tabLabel, manualTabName, storedArray, activeRow } from "./presentation.js";
+import { tabLabel, manualTabName, storedArray, activeRow, presentedPanes } from "./presentation.js";
 import { DETAILS, CLOSED_DETAILS, tabGroups, panelLabel, focusPanel } from "./details.js";
 import { glyph, programIcon, dot, narrow, button, elapsed, stop } from "./ui.js";
 import { GitInfo } from "./git-info.js";
@@ -99,7 +99,7 @@ export default class Spaces extends View {
     return div().h(48).pl(child ? 24 : 8).pr(8).pb(4).child(card);
   }
   render(cx) {
-    const t = theme(), list = spaces(), all = panes(), groups = this.groups(list, all), rows = [];
+    const t = theme(), list = spaces(), all = presentedPanes(panes(), shared("warp.resume.identities")), groups = this.groups(list, all), rows = [];
     if (narrow()) return v_flex().size_full().bg(t.chrome).items_center().overflow_y_scrollbar().children(list.map(space =>
       div().id(`rail-space-${space.id}`).size(32).my(2).rounded(4).flex().items_center().justify_center().text_color(t.muted).tooltip(space.name)
         .when(space.active, el => el.bg(t.selected)).hover(el => el.bg(t.hover)).on_click(() => run("space.select", { id: space.id })).child(glyph("terminal", 16))))

@@ -1,11 +1,13 @@
 // Small, always-visible service strip; capture only. Recovery runs in root Bash startup.
 import { View, div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { checking, appHome, exec, terminals, panes, theme, shared, setShared, nextCommand, props, openOverlay, closeOverlay } from "herdr";
+import { checking, appHome, exec, knownAgents, terminals, panes, theme, shared, setShared, nextCommand, props, openOverlay, closeOverlay } from "herdr";
 import { button } from "./ui.js";
 export default class Restore extends View {
   init(properties, cx) {
     if (properties?.dialog || checking()) return;
+    this.programs = [];
+    cx.spawn(async cx => { try { this.programs = await knownAgents({ on: null }); } catch { /* Retry via a later reload; native labels remain available. */ } cx.notify(); });
     const refresh = cx => {
       if (this.busy) return; this.busy = true;
       cx.spawn(async cx => {
@@ -14,9 +16,16 @@ export default class Restore extends View {
           const snapshot = terminals().filter(item => visible.has(item.address) && !item.address.includes("/"))
             .map(item => ({ address: item.address }));
           const result = await exec("python3", [appHome()+"/integrations/resume.py", "--home", appHome(), "sync", JSON.stringify(snapshot)], { timeout: 10000 });
-          if (result.code === 0) setShared("warp.resume.status", JSON.parse(result.stdout));
-          else setShared("warp.resume.status", { error: "Session metadata helper failed", records: [] });
-        } catch (error) { setShared("warp.resume.status", { error: String(error), records: [] }); }
+          const status = result.code === 0 ? JSON.parse(result.stdout) : { error: "Session metadata helper failed", records: [] };
+          setShared("warp.resume.status", status);
+          const identities = {}, aliases = { claude: ["claude", "claude-code"], codex: ["codex"], agy: ["agy", "antigravity", "antigravity-cli"] };
+          for (const [terminal, identity] of Object.entries(status.identities ?? {})) {
+            const names = aliases[identity.agent] ?? [];
+            const program = this.programs.find(item => names.includes(item.key) || names.includes(item.run?.[0]?.split("/").pop()));
+            if (program) identities[terminal] = { program, expires: Date.now() + 12000 };
+          }
+          setShared("warp.resume.identities", identities);
+        } catch (error) { setShared("warp.resume.status", { error: String(error), records: [] }); setShared("warp.resume.identities", {}); }
         finally { this.busy = false; cx.notify(); }
       });
     };

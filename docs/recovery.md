@@ -14,6 +14,8 @@ Ative com `./scripts/install.sh --resume --activate`. Implementação local para
    agy --conversation IDENTIFICADOR
    ```
 
+O CLI recebe seu próprio grupo de processos em primeiro plano, como quando iniciado pelo shell. Isso permite ao core identificar o agente, manter seus indicadores nativos e devolver o TTY ao Bash quando ele sair. A integração restaura o foreground e os modos do terminal no encerramento.
+
 4. Ao encerrar o CLI e retornar ao prompt, a conversa deixa de ser candidata à retomada. Fechar somente a janela do Herdr mantém o core e seus processos como antes. A retomada não relança agentes ao simplesmente abrir/fechar a GUI no mesmo boot.
 
 Cada conversa tem no máximo uma tentativa automática por boot, inclusive se o comando falhar. Não há `hc send`, `eval`, mensagens ao modelo ou comando digitado sobre um agente já aberto. A retomada usa o histórico próprio do CLI; **não recupera o processo original, tarefas em execução ou flags temporárias de lançamento**. Não ativa `--dangerously-*`, muda permissões ou envia uma mensagem de continuação. Pode exigir login/entrada do usuário conforme o próprio CLI.
@@ -53,3 +55,9 @@ A suíte cobre retorno ao prompt, boot igual, boot novo, identidade divergente, 
 Não foi feito desligamento físico do computador durante a implementação. O próximo reboot real valida também a ordem de inicialização e o encerramento específicos da máquina. Sessões cujo histórico foi apagado, agentes desinstalados ou arquivos movidos podem exigir retomada manual. O histórico dos CLIs continua sendo responsabilidade dos próprios CLIs.
 
 Referências dos protocolos: [Herdr core](https://github.com/herdrdev/herdr-core), [Claude hooks](https://code.claude.com/docs/en/hooks), [Codex hooks](https://learn.chatgpt.com/docs/hooks.md), [AGY hooks](https://antigravity.google/docs/hooks.md).
+
+## Sessões recuperadas pela versão anterior
+
+A versão inicial retomava o CLI no grupo de processos do Bash durante `.bashrc`. A conversa funcionava, mas o core podia limpar seus indicadores e apresentar `bash`. A correção de lançamento vale para novas retomadas.
+
+Para sessões antigas ainda abertas, a sidebar e a barra de abas têm compatibilidade temporária: confirmam a cadeia exata Bash → helper de recuperação → CLI, os argumentos de retomada e o identificador registrado, lendo somente metadados de processos Linux. Usam o nome/ícone do catálogo nativo de programas. A identidade visual expira se a verificação parar; não basta um título ou um registro antigo. Não inventam estados de trabalho nem alteram os processos. Essa compatibilidade deixa de ser usada quando o CLI termina ou a detecção nativa já identifica outro programa.
