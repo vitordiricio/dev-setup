@@ -37,7 +37,7 @@ O pacote usa layouts e mods públicos do Herdr. Não modifica o binário, o core
 
 ### Aparência e navegação
 
-- Roboto na interface; JetBrainsMono Nerd Font no terminal, tamanho-base 13 e opacidade interna de 84%.
+- Roboto na interface; no terminal, Herdr Prompt Mono (JetBrainsMono Nerd Font Bold com os ícones Resend, Neon e Clerk, porque o Herdr usa uma única fonte por terminal), tamanho-base 13 e opacidade interna de 84%.
 - Paleta Gruvbox, sidebar com space como título e conversa/programa como subtítulo.
 - Visão detalhada opcional: uma ramificação por aba real, com seus splits em linhas verticais e ícones próprios. Marcador de altura fixa, laranja na seleção, sem contorno retangular.
 - Nomes manuais preservados. Terminais ociosos mostram `bash`, `zsh` etc.; Agents usa space e nome da conversa, sem numeração automática.
@@ -47,7 +47,7 @@ O pacote usa layouts e mods públicos do Herdr. Não modifica o binário, o core
 
 ### Instalação
 
-Requer Python 3.11+, Herdr App **0.1.18+**, Git e JetBrainsMono Nerd Font instalada. Roboto e suas licenças estão incluídas. A instalação da interface funciona sem downloads adicionais.
+Requer Python 3.11+, Herdr App **0.1.18+** e Git. As fontes (Roboto e Herdr Prompt Mono) e suas licenças estão incluídas. A instalação da interface funciona sem downloads adicionais.
 
 ```sh
 git clone https://github.com/vitordiricio/dev-setup.git

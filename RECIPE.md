@@ -2,7 +2,7 @@
 
 Este repositório fornece uma receita de personalização do Noctua. Leia o README e as opções do instalador antes de instalar.
 
-1. Verifique se o Herdr App 0.1.18 ou posterior está instalado e se JetBrainsMono Nerd Font está disponível.
+1. Verifique se o Herdr App 0.1.18 ou posterior está instalado (a fonte do terminal, Herdr Prompt Mono, vem no pacote).
 2. Clone este repositório. Execute `python3 scripts/install.py --dry-run` para conferir os arquivos.
 3. Use Python 3.11 ou posterior. Execute `python3 scripts/install.py --activate` com o Herdr aberto. Use `--ctrl-v` somente se o usuário também quiser esse atalho. A instalação também define `notes = false` no core, preservando as outras opções e criando backup quando há substituição.
 4. Confira `herdr-app status` e a janela. Não altere o zoom sem solicitação: o layout já define o tamanho-base 13.

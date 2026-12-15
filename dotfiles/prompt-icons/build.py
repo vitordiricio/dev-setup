@@ -5,7 +5,8 @@ Supplementary Private Use Area B, sized like Nerd Font devicons (800 units
 tall in a 1000-unit em, 600 advance) so they sit next to them evenly.
 
 Run:  uv run --no-project --with fonttools python build.py
-Then: ../../setup.sh --only-dotfiles   (installs it and runs fc-cache)
+Then: merge.py   (puts them in the Herdr terminal font as well)
+      ../../setup.sh --only-dotfiles   (installs PromptIcons.ttf and runs fc-cache)
 """
 import re
 from pathlib import Path
