@@ -1,0 +1,349 @@
+#!/usr/bin/env bash
+# Logged-in accounts of CLIs, for the Starship prompt.
+#
+#   prompt-account has  <tool>    exit 0 if the module should show
+#   prompt-account show <tool>    print the account to show (may be empty: icon only)
+#   prompt-account sep  <tool>..  exit 0 if a "│" goes before this group of tools
+#   prompt-account list           print every account found (debug)
+#
+# Global tools (always shown when logged in): claude codex agy gh gcloud az
+# Project tools (shown only inside projects that use them):
+#   vercel netlify firebase supabase neon clerk resend
+#
+# Accounts read from local files are cached in ~/.cache/prompt-accounts and
+# refreshed when a source file changes or every 5 min. Tools whose account
+# needs the network (vercel clerk neon supabase) are refreshed in the
+# background, at most once a day or after a new login; an expired login
+# shows as "login expirado".
+
+# Needs bash 4+. macOS ships 3.2 as /bin/bash: use Homebrew's if this isn't it.
+if (( BASH_VERSINFO[0] < 4 )); then
+  if [ -z "${PROMPT_ACCOUNT_REEXEC:-}" ]; then
+    export PROMPT_ACCOUNT_REEXEC=1
+    for b in /opt/homebrew/bin/bash /usr/local/bin/bash; do
+      [ -x "$b" ] && exec "$b" "$0" "$@"
+    done
+  fi
+  exit 1
+fi
+
+CACHE_DIR="$HOME/.cache/prompt-accounts"
+CACHE="$CACHE_DIR/accounts"
+TTL=300
+NET_TTL=86400
+
+# Within a group, a run of tools with the same account names it once, after
+# the last icon of the run.
+TOOL_GROUPS=("claude codex agy" "gh" "gcloud az")
+
+# Prompt lines, at most 3 tools each (must match the format in starship.toml).
+PROMPT_LINES=(
+  "claude codex agy"
+  "gh gcloud az"
+  "vercel netlify firebase"
+  "supabase neon"
+  "clerk resend"
+)
+
+# What makes a project tool show, searched from $PWD upwards:
+#   MARKERS  files or folders
+#   DEPS     regex in package.json, pyproject.toml or requirements.txt
+#   ENVS     regex in .env files
+declare -A MARKERS=(
+  [vercel]=".vercel vercel.json"
+  [netlify]=".netlify netlify.toml"
+  [firebase]="firebase.json .firebaserc"
+  [supabase]="supabase/config.toml"
+)
+declare -A DEPS=(
+  [supabase]='"@supabase/|"supabase[" ><=~]|^supabase([^a-z0-9_-]|$)'
+  [neon]='"@neondatabase/'
+  [clerk]='"@clerk/|^clerk-backend-api([^a-z0-9_-]|$)'
+  [resend]='"resend[" ><=~]|^resend([^a-z0-9_-]|$)'
+)
+declare -A ENVS=(
+  [supabase]='SUPABASE_URL'
+  [neon]='neon\.tech'
+  [clerk]='CLERK_(SECRET|PUBLISHABLE)_KEY'
+  [resend]='RESEND_API_KEY'
+)
+PROJECT_TOOLS=" vercel netlify firebase supabase neon clerk resend "
+
+# Where CLIs keep their files: Linux paths, then macOS ones.
+# first_file prints the first path that exists (or the first one given).
+MAC_SUPPORT="$HOME/Library/Application Support"
+first_file() {
+  local f
+  for f in "$@"; do [ -e "$f" ] && { printf '%s' "$f"; return; }; done
+  printf '%s' "$1"
+}
+NETLIFY_CFG=$(first_file "$HOME/.config/netlify/config.json" "$HOME/Library/Preferences/netlify/config.json")
+RESEND_CFG=$(first_file "$HOME/.config/resend/credentials.json" "$MAC_SUPPORT/resend/credentials.json")
+
+# Tools whose account needs the network, and the file that shows a login.
+declare -A NET_AUTH=(
+  [vercel]=$(first_file "$HOME/.local/share/com.vercel.cli/auth.json" "$MAC_SUPPORT/com.vercel.cli/auth.json")
+  [clerk]=$(first_file "$HOME/.config/clerk-cli/config.json" "$MAC_SUPPORT/clerk-cli/config.json")
+  [neon]=$(first_file "$HOME/.config/neon/credentials.json" "$MAC_SUPPORT/neon/credentials.json")
+  [supabase]="$HOME/.supabase/access-token"
+)
+
+# File modification time, GNU (Linux) or BSD (macOS) stat.
+mtime_of() { stat -c %Y "$1" 2>/dev/null || stat -f %m "$1" 2>/dev/null; }
+
+# timeout is GNU coreutils: gtimeout on macOS with Homebrew, or none at all.
+limit() {
+  if command -v timeout >/dev/null; then timeout "$@"
+  elif command -v gtimeout >/dev/null; then gtimeout "$@"
+  else shift; "$@"; fi
+}
+
+# Starts a job that outlives the prompt. macOS has no setsid command.
+detach() {
+  if command -v setsid >/dev/null; then setsid -f "$@"
+  else perl -MPOSIX -e 'exit if fork; POSIX::setsid(); exec @ARGV' "$@"; fi
+}
+
+gcloud_cfg() {
+  local active
+  active=$(cat "$HOME/.config/gcloud/active_config" 2>/dev/null) || return
+  printf '%s' "$HOME/.config/gcloud/configurations/config_$active"
+}
+
+SOURCES=(
+  "$HOME/.claude.json"
+  "$HOME/.codex/auth.json"
+  "$HOME/.config/gh/hosts.yml"
+  "$HOME/.config/gcloud/active_config"
+  "$(gcloud_cfg)"
+  "$HOME/.azure/azureProfile.json"
+  "$NETLIFY_CFG"
+  "$HOME/.config/configstore/firebase-tools.json"
+  "$RESEND_CFG"
+)
+
+jwt_email() {
+  local p
+  p=$(cut -d. -f2 <<<"$1" | tr '_-' '/+')
+  case $(( ${#p} % 4 )) in 2) p="$p==" ;; 3) p="$p=" ;; esac
+  { base64 -d <<<"$p" 2>/dev/null || base64 -D <<<"$p" 2>/dev/null; } | jq -r '.email // empty' 2>/dev/null
+}
+
+# Accounts in local files.
+read_account() {
+  case "$1" in
+    claude)   jq -r '.oauthAccount.emailAddress // empty' "$HOME/.claude.json" 2>/dev/null ;;
+    codex)    jwt_email "$(jq -r '.tokens.id_token // empty' "$HOME/.codex/auth.json" 2>/dev/null)" ;;
+    agy)
+      # agy keeps its credential in the keyring; its last login is in the logs.
+      local f e
+      for f in $(ls -t "$HOME"/.gemini/antigravity-cli/log/cli-*.log 2>/dev/null); do
+        e=$(grep -oE 'applyAuthResult: email=[^ ,]+' "$f" | tail -1 | cut -d= -f2)
+        [ -n "$e" ] && { printf '%s' "$e"; return; }
+      done ;;
+    gh)       awk '/^ +user:/{print $2; exit}' "$HOME/.config/gh/hosts.yml" 2>/dev/null ;;
+    gcloud)   awk -F' *= *' '/^account/{print $2; exit}' "$(gcloud_cfg)" 2>/dev/null ;;
+    az)       # the file starts with a byte order mark, which jq rejects
+              local az
+              az=$(LC_ALL=C; cat "$HOME/.azure/azureProfile.json" 2>/dev/null) || return
+              jq -r '[.subscriptions[]? | select(.isDefault)][0].user.name // empty' 2>/dev/null \
+                <<<"${az#$'\xEF\xBB\xBF'}" ;;
+    netlify)  jq -r '.users[.userId].email // empty' "$NETLIFY_CFG" 2>/dev/null ;;
+    firebase) jq -r '.user.email // empty' "$HOME/.config/configstore/firebase-tools.json" 2>/dev/null ;;
+    # Resend logs in with API keys per team profile: show the active profile.
+    resend)   jq -r '.active_profile // empty' "$RESEND_CFG" 2>/dev/null ;;
+  esac
+}
+
+# Accounts that need the network. Prints the account, or "!login" when the
+# CLI says the login is missing or expired.
+fetch_account() {
+  local out
+  case "$1" in
+    vercel)   out=$(limit 20 vercel whoami 2>&1) ;;
+    clerk)    out=$(limit 20 clerk whoami 2>&1) ;;
+    neon)     out=$(limit 20 neon me --output json 2>&1) ;;
+    supabase) out=$(limit 20 supabase orgs list -o json 2>&1) ;;
+  esac
+  if grep -qiE 'invalid_grant|sign in again|not logged in|log ?in first|access token not provided|unauthori[sz]ed|expired' <<<"$out"; then
+    printf '!login'
+    return
+  fi
+  case "$1" in
+    vercel)   tail -1 <<<"$out" ;;
+    clerk)    jq -r '.email // empty' <<<"$out" 2>/dev/null ;;
+    neon)     jq -r '.email // .login // .name // empty' <<<"$out" 2>/dev/null ;;
+    supabase) jq -r '.[0].name // empty' <<<"$out" 2>/dev/null ;;
+  esac
+}
+
+# Personal gmail shows as the bare name; any other address stays whole.
+display() {
+  case "$1" in
+    '!login') printf 'login expirado' ;;
+    *)        printf '%s' "${1%@gmail.com}" ;;
+  esac
+}
+
+cache_stale() {
+  [ -f "$CACHE" ] || return 0
+  local now mtime s
+  now=$(printf '%(%s)T' -1)
+  mtime=$(mtime_of "$CACHE") || return 0
+  (( now - mtime > TTL )) && return 0
+  for s in "${SOURCES[@]}"; do
+    [ -n "$s" ] && [ "$s" -nt "$CACHE" ] && return 0
+  done
+  return 1
+}
+
+refresh_cache() {
+  mkdir -p "$CACHE_DIR"
+  local tmp t a
+  tmp=$(mktemp "$CACHE_DIR/.accounts.XXXXXX") || return
+  for t in claude codex agy gh gcloud az netlify firebase resend; do
+    a=$(read_account "$t")
+    [ -n "$a" ] && printf '%s\t%s\n' "$t" "$(display "$a")" >>"$tmp"
+  done
+  mv -f "$tmp" "$CACHE"
+}
+
+# Network accounts: answer from the cache at once, refresh in the background.
+net_logged_in() {
+  local auth="${NET_AUTH[$1]}"
+  [ -e "$auth" ] && return 0
+  # supabase may keep its token in the keyring instead of a file.
+  [ "$1" = supabase ] && command -v supabase >/dev/null
+}
+
+net_account() {
+  local tool="$1" auth="${NET_AUTH[$1]}" vc="$CACHE_DIR/$1" now mtime
+  now=$(printf '%(%s)T' -1)
+  mtime=$(mtime_of "$vc" || echo 0)
+  if [ ! -f "$vc" ] || { [ -e "$auth" ] && [ "$auth" -nt "$vc" ]; } || (( now - mtime > NET_TTL )); then
+    if command -v "$tool" >/dev/null && ! [ -f "$vc.lock" ]; then
+      mkdir -p "$CACHE_DIR"
+      touch "$vc.lock"
+      detach "$0" fetch "$tool" </dev/null >/dev/null 2>&1
+    fi
+  fi
+  [ -f "$vc" ] && display "$(head -1 "$vc")"
+}
+
+lookup() {
+  local k v
+  while IFS=$'\t' read -r k v; do
+    [ "$k" = "$1" ] && { printf '%s' "$v"; return 0; }
+  done <"$CACHE"
+  return 1
+}
+
+in_project() {
+  local dir="$PWD" m f
+  local deps="${DEPS[$1]}" envs="${ENVS[$1]}"
+  while :; do
+    for m in ${MARKERS[$1]}; do
+      [ -e "$dir/$m" ] && return 0
+    done
+    if [ -n "$deps" ]; then
+      for f in package.json pyproject.toml requirements.txt; do
+        [ -f "$dir/$f" ] && grep -qE "$deps" "$dir/$f" && return 0
+      done
+    fi
+    if [ -n "$envs" ]; then
+      for f in "$dir"/.env "$dir"/.env.*; do
+        [ -f "$f" ] && grep -qE "$envs" "$f" && return 0
+      done
+    fi
+    { [ "$dir" = "/" ] || [ "$dir" = "$HOME" ]; } && return 1
+    dir=$(dirname "$dir")
+  done
+}
+
+group_of() {
+  local g
+  for g in "${TOOL_GROUPS[@]}"; do
+    [[ " $g " == *" $1 "* ]] && { printf '%s' "$g"; return; }
+  done
+}
+
+has_tool() {
+  if [[ "$PROJECT_TOOLS" == *" $1 "* ]]; then
+    in_project "$1" || return 1
+  fi
+  if [ -n "${NET_AUTH[$1]+x}" ]; then
+    net_logged_in "$1"
+    return
+  fi
+  lookup "$1" >/dev/null
+}
+
+cmd="$1" tool="$2"
+
+if [ "$cmd" = fetch ]; then
+  # Background job started by net_account.
+  vc="$CACHE_DIR/$tool"
+  a=$(fetch_account "$tool")
+  if [ -n "$a" ]; then
+    printf '%s\n' "$a" >"$vc.tmp" && mv -f "$vc.tmp" "$vc"
+  else
+    touch "$vc"   # nothing found: wait NET_TTL before asking again
+  fi
+  rm -f "$vc.lock"
+  exit 0
+fi
+
+cache_stale && refresh_cache
+
+case "$cmd" in
+  has)
+    has_tool "$tool"
+    ;;
+  sep)
+    # A separator goes before a group of tools (the arguments) when one of
+    # them shows and a tool before the group, on the same line, shows too.
+    shift
+    any=1
+    for t in "$@"; do has_tool "$t" && { any=0; break; }; done
+    (( any )) && exit 1
+    for line in "${PROMPT_LINES[@]}"; do
+      [[ " $line " == *" $tool "* ]] || continue
+      for t in $line; do
+        [ "$t" = "$tool" ] && exit 1
+        has_tool "$t" && exit 0
+      done
+    done
+    exit 1
+    ;;
+  show)
+    if [ -n "${NET_AUTH[$tool]+x}" ]; then net_account "$tool"; exit 0; fi
+    me=$(lookup "$tool") || exit 0
+    group=$(group_of "$tool")
+    # Within a group, a run of icons with the same account names it once, at
+    # the end of the run: a tool stays icon-only when the next logged-in tool
+    # of its group has the same account.
+    if [ -n "$group" ]; then
+      seen=0
+      for t in $group; do
+        a=$(lookup "$t") || continue
+        if (( seen )); then
+          [ "$a" = "$me" ] && exit 0
+          break
+        fi
+        [ "$t" = "$tool" ] && seen=1
+      done
+    fi
+    printf '%s' "$me"
+    ;;
+  list)
+    cat "$CACHE"
+    for t in "${!NET_AUTH[@]}"; do
+      net_logged_in "$t" || continue
+      v=$(net_account "$t"); [ -n "$v" ] && printf '%s\t%s\n' "$t" "$v"
+    done
+    ;;
+  *)
+    echo "usage: prompt-account has|show|sep <tool> | list" >&2
+    exit 2
+    ;;
+esac

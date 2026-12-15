@@ -1,6 +1,6 @@
 # Créditos e licenças
 
-As contribuições originais de herdr-warp estão sob [MIT](LICENSE), copyright 2026 Vitor Diricio. Licenças de terceiros permanecem aplicáveis aos respectivos arquivos.
+As contribuições originais de dev-setup (incluindo o tema herdr-warp) estão sob [MIT](LICENSE), copyright 2026 Vitor Diricio. Licenças de terceiros permanecem aplicáveis aos respectivos arquivos.
 
 ## Herdr
 
@@ -25,7 +25,8 @@ Espaçamentos e proporções foram estudados em `vertical_tabs.rs`, `icon_with_s
 - `assets/lucide/`: SVGs obtidos diretamente do [Lucide](https://github.com/lucide-icons/lucide), no commit registrado em `compatibility.json`. [Licença ISC/MIT](assets/lucide/LICENSE), mantida integralmente e copiada para a instalação.
 - `assets/own/detailed-view.svg` e `agents-toggle.svg`: desenhos originais, MIT.
 - `fonts/`: Roboto original distribuída no Warp, sem modificações, SIL OFL 1.1. [Aviso](fonts/LICENSE-Roboto-Warp.txt).
-- JetBrainsMono Nerd Font é requisito externo; não distribuída aqui.
+- JetBrainsMono Nerd Font é requisito externo; não distribuída aqui (`setup.sh` baixa da release oficial do Nerd Fonts).
+- `dotfiles/prompt-icons/svg/` e `dotfiles/fonts/PromptIcons.ttf`: ícones Resend, Neon e Clerk do [Simple Icons](https://github.com/simple-icons/simple-icons), CC0 1.0, convertidos em fonte por `dotfiles/prompt-icons/build.py`.
 - Gruvbox: esquema de cores de [morhetz](https://github.com/morhetz/gruvbox), seguindo a aparência Gruvbox Dark utilizada como referência.
 - `integrations/antigravity/` e `runtime/resume.py`: helpers originais desta personalização; não incluem código dos CLIs.
 

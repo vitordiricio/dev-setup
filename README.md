@@ -1,10 +1,41 @@
-# herdr-warp
+# dev-setup
+
+Ambiente de desenvolvimento em um comando, para Linux e macOS: terminal, fontes, prompt Starship com as contas logadas de cada CLI, ble.sh, atuin e o Herdr App com o tema herdr-warp.
+
+## Máquina nova: um comando
+
+`setup.sh` identifica o sistema (Linux ou macOS), prepara o terminal inteiro e instala o Herdr com o tema herdr-warp:
+
+```sh
+git clone https://github.com/vitordiricio/dev-setup.git
+cd dev-setup
+./setup.sh            # no Linux, ./setup.sh --resume inclui a recuperação de conversas
+```
+
+| Etapa | Linux | macOS |
+| --- | --- | --- |
+| Pacotes | apt (pede sudo): `curl git jq python3 fontconfig eza ghostty` | Homebrew (instala se faltar): `bash coreutils jq git python eza starship` e os casks `font-jetbrains-mono-nerd-font ghostty` |
+| Starship | instalador oficial em `~/.local/bin` | Homebrew |
+| JetBrainsMono Nerd Font | última release em `~/.local/share/fonts` | cask, em `~/Library/Fonts` |
+| [`dotfiles/`](dotfiles/) | `starship.toml`, `prompt-account` e `prompt-git-status` (contas logadas e status Git em palavras), config do Ghostty e a fonte `PromptIcons` (ícones Resend, Neon e Clerk) | igual |
+| Autossugestão e cores ao digitar | [ble.sh](https://github.com/akinomyoga/ble.sh) em `~/.local/share/blesh`, com `dotfiles/blesh/init.sh` | plugins `zsh-autosuggestions` e `zsh-syntax-highlighting` (ou ble.sh, se o shell for bash) |
+| Histórico | [atuin](https://atuin.sh) em `~/.atuin` (Ctrl+R e seta para cima), com `dotfiles/atuin/config.toml`; na primeira vez importa o histórico existente | igual |
+| Shell | bloco `# >>> dev-setup >>>` no `~/.bashrc`, que carrega `~/.config/dev-setup/rc.sh` | no `~/.zshrc` (ou `~/.bashrc` se o shell for bash) |
+| Herdr | instalador oficial do App (e do core, se faltar), depois `scripts/install.sh --ctrl-v`; ativa o layout se o Herdr estiver aberto, senão mostra o comando | igual; Apple Silicon apenas, e sem `--resume` |
+
+Opções: `--no-ghostty` (não instala nem configura o Ghostty: o prompt funciona em qualquer terminal com a Nerd Font), `--no-packages` (sem apt/Homebrew), `--only-dotfiles`. As demais vão para `scripts/install.sh` (instalador do tema, abaixo). Pode rodar de novo: instala só o que falta e guarda como `*.bak-<data>` qualquer config que substituir.
+
+O histórico do atuin fica só na máquina; para levá-lo entre máquinas, `atuin register` (na primeira) e `atuin login` (nas outras) ativam a sincronização criptografada.
+
+Para levar ajustes desta máquina para o repo: `./setup.sh --save-dotfiles`, revise o `git diff` e faça commit.
+
+## Tema herdr-warp para o Herdr
 
 Interface inspirada no Warp Gruvbox para o [Herdr App](https://github.com/herdrdev/herdr-app), com sidebar detalhada e recuperação opcional de conversas após reiniciar o Linux.
 
 O pacote usa layouts e mods públicos do Herdr. Não modifica o binário, o core nem o código dos CLIs. **Não depende do Noctua**: os módulos de apresentação são mantidos neste repositório; Files, Changes, menus, cabeçalhos e notificações continuam nativos.
 
-## Aparência e navegação
+### Aparência e navegação
 
 - Roboto na interface; JetBrainsMono Nerd Font no terminal, tamanho-base 13 e opacidade interna de 84%.
 - Paleta Gruvbox, sidebar com space como título e conversa/programa como subtítulo.
@@ -14,13 +45,13 @@ O pacote usa layouts e mods públicos do Herdr. Não modifica o binário, o core
 - Barra inferior de pasta/branch oculta; Ctrl+V opcional. Os demais atalhos e o zoom pessoal são preservados.
 - Toda instalação define `notes = false`, preservando o restante da configuração do core. Não reativa mensagens automáticas aos agentes.
 
-## Instalação
+### Instalação
 
 Requer Python 3.11+, Herdr App **0.1.18+**, Git e JetBrainsMono Nerd Font instalada. Roboto e suas licenças estão incluídas. A instalação da interface funciona sem downloads adicionais.
 
 ```sh
-git clone https://github.com/vitordiricio/herdr-warp.git
-cd herdr-warp
+git clone https://github.com/vitordiricio/dev-setup.git
+cd dev-setup
 ./scripts/install.sh --dry-run
 ./scripts/install.sh --ctrl-v --activate
 ```
@@ -47,7 +78,7 @@ Para um teste isolado, informe **todos os destinos aplicáveis**. `--home` sozin
 
 Ativação posterior: `herdr-app do layout.switch --name warp-gruvbox`.
 
-## Atualizações e compatibilidade
+### Atualizações e compatibilidade
 
 Os módulos em [`mods/`](mods/) e helpers em [`lib/`](lib/) substituem a antiga geração a partir do Noctua. O instalador inclui os helpers dentro de cada mod, respeitando o isolamento do Herdr. Existe somente uma fonte editável de cada helper no repositório. A composição está em [`layouts/warp-gruvbox.json`](layouts/warp-gruvbox.json).
 
@@ -69,7 +100,7 @@ python3 tests/integration_recovery.py
 
 Confira também os caminhos assíncronos na janela: `herdr-app check` não executa todos os estados posteriores de um mod.
 
-## Dados, limites e reversão
+### Dados, limites e reversão
 
 Este repositório não inclui conversas, nomes de spaces, histórico, diretórios pessoais, credenciais ou preferências da máquina. `settings.json`, `view.json`, `shared.json`, `data/` e backups não são distribuídos. A recuperação guarda metadados **somente no computador**, com permissões restritas. Não lê transcrições, não envia prompts e não adiciona instruções de coordenação.
 

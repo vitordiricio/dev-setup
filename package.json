@@ -1,5 +1,5 @@
 {
-  "name": "herdr-warp-checks",
+  "name": "dev-setup-checks",
   "private": true,
   "scripts": { "lint": "eslint mods lib", "test": "node tests/sidebar.test.mjs" },
   "devDependencies": { "eslint": "10.16.0" }

@@ -1,0 +1,508 @@
+"$schema" = 'https://starship.rs/config-schema.json'
+
+# Accounts, at most 3 tools per line, grouped by subject. A line is left
+# out when none of its tools shows.
+#   AI:        claude, codex, agy
+#   Platforms: gh │ gcloud, az
+#   Deploy:    vercel │ netlify │ firebase   ┐
+#   Data:      supabase │ neon                ├ only inside projects that use them
+#   Auth/mail: clerk │ resend                 ┘
+# Then the default prompt. Resend, Neon and Clerk icons come from the
+# PromptIcons font (~/.local/share/prompt-icons), mapped in Ghostty.
+format = """
+(${custom.claude}${custom.codex}${custom.agy}
+)(${custom.gh}${custom.sep_cloud}${custom.gcloud}${custom.az}
+)(${custom.vercel}${custom.sep_netlify}${custom.netlify}${custom.sep_firebase}${custom.firebase}
+)(${custom.supabase}${custom.sep_neon}${custom.neon}
+)(${custom.clerk}${custom.sep_resend}${custom.resend}
+)$username$hostname$localip$shlvl$singularity$kubernetes$directory\
+$vcsh$fossil_branch$fossil_metrics$git_branch$git_commit$git_state$git_metrics\
+${custom.git_words}$all"""
+
+
+[aws]
+disabled = true
+symbol = " "
+
+[azure]
+disabled = true
+symbol = " "
+
+[battery]
+full_symbol = "󰁹 "
+charging_symbol = "󰂄 "
+discharging_symbol = "󰂃 "
+unknown_symbol = "󰂑 "
+empty_symbol = "󰂎 "
+
+[buf]
+symbol = " "
+
+[bun]
+symbol = " "
+
+[c]
+symbol = " "
+
+[cpp]
+symbol = " "
+
+[cmake]
+symbol = " "
+
+[cobol]
+symbol = " "
+
+[conda]
+symbol = " "
+
+[container]
+symbol = " "
+
+[crystal]
+symbol = " "
+
+[dart]
+symbol = " "
+
+[deno]
+symbol = " "
+
+[direnv]
+symbol = " "
+
+[directory]
+read_only = " 󰌾"
+
+[docker_context]
+symbol = " "
+
+[dotnet]
+symbol = " "
+
+[elixir]
+symbol = " "
+
+[elm]
+symbol = " "
+
+[erlang]
+symbol = " "
+
+[fennel]
+symbol = " "
+
+[fortran]
+symbol = " "
+
+[fossil_branch]
+symbol = " "
+
+[gcloud]
+disabled = true
+symbol = "󱇶 "
+
+[gleam]
+symbol = " "
+
+[git_branch]
+symbol = " "
+
+[git_commit]
+tag_symbol = '  '
+
+[golang]
+symbol = " "
+
+[gradle]
+symbol = " "
+
+[guix_shell]
+symbol = " "
+
+[haskell]
+symbol = " "
+
+[haxe]
+symbol = " "
+
+[helm]
+symbol = " "
+
+[hg_branch]
+symbol = " "
+
+[hostname]
+ssh_symbol = " "
+
+[java]
+symbol = " "
+
+[jj_bookmark]
+symbol = " "
+
+[julia]
+symbol = " "
+
+[kotlin]
+symbol = " "
+
+[kubernetes]
+symbol = "󱃾 "
+
+[lua]
+symbol = " "
+
+[maven]
+symbol = " "
+
+[memory_usage]
+symbol = "󰍛 "
+
+[meson]
+symbol = "󰔷 "
+
+[mojo]
+symbol = "󰈸 "
+
+[nats]
+symbol = " "
+
+[netns]
+symbol = "󰛳 "
+
+[nim]
+symbol = " "
+
+[nix_shell]
+symbol = " "
+
+[nodejs]
+symbol = " "
+
+[ocaml]
+symbol = " "
+
+[odin]
+symbol = "󰟢 "
+
+[opa]
+symbol = " "
+
+[openstack]
+disabled = true
+symbol = " "
+
+[os.symbols]
+AIX = " "
+AlmaLinux = " "
+Alpaquita = " "
+Alpine = " "
+ALTLinux = " "
+Amazon = " "
+Android = " "
+AOSC = " "
+Arch = " "
+Artix = " "
+Bazzite = " "
+Bluefin = " "
+CachyOS = " "
+CentOS = " "
+Debian = " "
+DragonFly = " "
+Elementary = " "
+Emscripten = " "
+EndeavourOS = " "
+Fedora = " "
+FreeBSD = " "
+Garuda = " "
+Gentoo = " "
+HardenedBSD = "󰞌 "
+Hurd = " "
+Illumos = " "
+InstantOS = " "
+Ios = "󰀷 "
+Kali = " "
+KDENeon = " "
+Linux = " "
+Mabox = " "
+Macos = " "
+Manjaro = " "
+Mariner = " "
+MidnightBSD = " "
+Mint = " "
+NetBSD = " "
+NixOS = " "
+Nobara = " "
+OpenBSD = " "
+OpenCloudOS = " "
+openEuler = " "
+openSUSE = " "
+OracleLinux = "󰺡 "
+PikaOS = " "
+Pop = " "
+Raspbian = " "
+Redhat = "󱄛 "
+RedHatEnterprise = "󱄛 "
+Redox = "󰀘 "
+RockyLinux = " "
+Solus = " "
+SUSE = " "
+Ubuntu = " "
+Ultramarine = " "
+Unknown = " "
+Uos = " "
+Void = " "
+Windows = "󰍲 "
+Zorin = " "
+
+[package]
+symbol = "󰏗 "
+
+[perl]
+symbol = " "
+
+[php]
+symbol = " "
+
+[pijul_channel]
+symbol = " "
+
+[pixi]
+symbol = "󰏗 "
+
+[pulumi]
+symbol = " "
+
+[purescript]
+symbol = " "
+
+[python]
+symbol = " "
+
+[raku]
+symbol = "󱖊 "
+
+[red]
+symbol = "󱍼 "
+
+[rlang]
+symbol = "󰟔 "
+
+[ruby]
+symbol = " "
+
+[rust]
+symbol = "󱘗 "
+
+[scala]
+symbol = " "
+
+[shlvl]
+symbol = "󰹍 "
+
+[singularity]
+symbol = " "
+
+[solidity]
+symbol = " "
+
+[spack]
+symbol = " "
+
+[status]
+symbol = " "
+
+[sudo]
+symbol = " "
+
+[swift]
+symbol = " "
+
+[terraform]
+symbol = " "
+
+[vlang]
+symbol = " "
+
+[typst]
+symbol = " "
+
+[vagrant]
+symbol = " "
+
+[xmake]
+symbol = " "
+
+[zig]
+symbol = " "
+
+
+[git_status]
+# Replaced by custom.git_words (~/.local/bin/prompt-git-status), which writes
+# the status in words: [novos 11 · alterados 3 · p/ enviar 2]
+disabled = true
+
+# ── CLI accounts (script: ~/.local/bin/prompt-account) ──
+# Icons are Nerd Font glyphs; names are muted so the icons lead.
+
+[custom.claude]
+description = "Claude Code account"
+when = "prompt-account has claude"
+command = "prompt-account show claude"
+shell = ["bash", "--noprofile", "--norc"]
+symbol = "\uec82 "
+style = "#D97757"
+format = "[$symbol]($style)[($output )](fg:#7d8590)"
+
+[custom.codex]
+description = "Codex / ChatGPT account"
+when = "prompt-account has codex"
+command = "prompt-account show codex"
+shell = ["bash", "--noprofile", "--norc"]
+symbol = "\uec81 "
+style = "#E8E8E8"
+format = "[$symbol]($style)[($output )](fg:#7d8590)"
+
+[custom.agy]
+description = "Antigravity account"
+when = "prompt-account has agy"
+command = "prompt-account show agy"
+shell = ["bash", "--noprofile", "--norc"]
+symbol = "\uec10 "
+style = "#4285F4"
+format = "[$symbol]($style)[($output )](fg:#7d8590)"
+
+[custom.gh]
+description = "GitHub CLI account"
+when = "prompt-account has gh"
+command = "prompt-account show gh"
+shell = ["bash", "--noprofile", "--norc"]
+symbol = "\ue709 "
+style = "#E8E8E8"
+format = "[$symbol]($style)[($output )](fg:#7d8590)"
+
+[custom.gcloud]
+description = "Google Cloud account"
+when = "prompt-account has gcloud"
+command = "prompt-account show gcloud"
+shell = ["bash", "--noprofile", "--norc"]
+symbol = "\ue7f1 "
+style = "#4285F4"
+format = "[$symbol]($style)[($output )](fg:#7d8590)"
+
+[custom.az]
+description = "Azure CLI account"
+when = "prompt-account has az"
+command = "prompt-account show az"
+shell = ["bash", "--noprofile", "--norc"]
+symbol = "\uebd8 "
+style = "#0078D4"
+format = "[$symbol]($style)[($output )](fg:#7d8590)"
+
+[custom.vercel]
+description = "Vercel account (in Vercel projects)"
+when = "prompt-account has vercel"
+command = "prompt-account show vercel"
+shell = ["bash", "--noprofile", "--norc"]
+symbol = "\ue8d3 "
+style = "#E8E8E8"
+format = "[$symbol]($style)[($output )](fg:#7d8590)"
+
+[custom.netlify]
+description = "Netlify account (in Netlify projects)"
+when = "prompt-account has netlify"
+command = "prompt-account show netlify"
+shell = ["bash", "--noprofile", "--norc"]
+symbol = "\ue83c "
+style = "#32E6E2"
+format = "[$symbol]($style)[($output )](fg:#7d8590)"
+
+[custom.firebase]
+description = "Firebase account (in Firebase projects)"
+when = "prompt-account has firebase"
+command = "prompt-account show firebase"
+shell = ["bash", "--noprofile", "--norc"]
+symbol = "\ue787 "
+style = "#FFCA28"
+format = "[$symbol]($style)[($output )](fg:#7d8590)"
+
+[custom.sep_netlify]
+description = "Separator before netlify on the deploy line"
+when = "prompt-account sep netlify netlify"
+command = ""
+shell = ["bash", "--noprofile", "--norc"]
+format = "[│ ](fg:#3b4048)"
+
+[custom.sep_firebase]
+description = "Separator before firebase on the deploy line"
+when = "prompt-account sep firebase firebase"
+command = ""
+shell = ["bash", "--noprofile", "--norc"]
+format = "[│ ](fg:#3b4048)"
+
+[custom.sep_cloud]
+description = "Separator before the cloud group (gcloud, az)"
+when = "prompt-account sep gcloud gcloud az"
+command = ""
+shell = ["bash", "--noprofile", "--norc"]
+format = "[│ ](fg:#3b4048)"
+
+[custom.supabase]
+description = "Supabase account (in Supabase projects)"
+when = "prompt-account has supabase"
+command = "prompt-account show supabase"
+shell = ["bash", "--noprofile", "--norc"]
+symbol = "\ue8b6 "
+style = "#3ECF8E"
+format = "[$symbol]($style)[($output )](fg:#7d8590)"
+
+[custom.neon]
+description = "Neon account (in Neon projects)"
+when = "prompt-account has neon"
+command = "prompt-account show neon"
+shell = ["bash", "--noprofile", "--norc"]
+symbol = "\U00100001 "
+style = "#00E599"
+format = "[$symbol]($style)[($output )](fg:#7d8590)"
+
+[custom.clerk]
+description = "Clerk account (in Clerk projects)"
+when = "prompt-account has clerk"
+command = "prompt-account show clerk"
+shell = ["bash", "--noprofile", "--norc"]
+symbol = "\U00100002 "
+style = "#6C47FF"
+format = "[$symbol]($style)[($output )](fg:#7d8590)"
+
+[custom.resend]
+description = "Resend profile (in Resend projects)"
+when = "prompt-account has resend"
+command = "prompt-account show resend"
+shell = ["bash", "--noprofile", "--norc"]
+symbol = "\U00100000 "
+style = "#E8E8E8"
+format = "[$symbol]($style)[($output )](fg:#7d8590)"
+
+[custom.sep_neon]
+description = "Separator before neon"
+when = "prompt-account sep neon neon"
+command = ""
+shell = ["bash", "--noprofile", "--norc"]
+format = "[│ ](fg:#3b4048)"
+
+[custom.sep_resend]
+description = "Separator before resend"
+when = "prompt-account sep resend resend"
+command = ""
+shell = ["bash", "--noprofile", "--norc"]
+format = "[│ ](fg:#3b4048)"
+
+[custom.git_words]
+description = "Git status in words: [novos 11 · alterados 3 · p/ enviar 2]"
+command = "prompt-git-status"
+require_repo = true
+when = true
+shell = ["bash", "--noprofile", "--norc"]
+style = "bold red"
+format = "([\\[$output\\]]($style) )"
