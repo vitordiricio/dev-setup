@@ -340,7 +340,7 @@ symbol = " "
 
 [git_status]
 # Replaced by custom.git_words (~/.local/bin/prompt-git-status), which writes
-# the status in words: [novos 11 · alterados 3 · p/ enviar 2]
+# the status in words: [modificados 3 · staged 2 · untracked 11 · push 2]
 disabled = true
 
 # ── CLI accounts (script: ~/.local/bin/prompt-account) ──
@@ -499,7 +499,7 @@ shell = ["bash", "--noprofile", "--norc"]
 format = "[│ ](fg:#3b4048)"
 
 [custom.git_words]
-description = "Git status in words: [novos 11 · alterados 3 · p/ enviar 2]"
+description = "Git status in words: [modificados 3 · staged 2 · untracked 11 · push 2]"
 command = "prompt-git-status"
 require_repo = true
 when = true

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Git status in words, for the Starship prompt:  novos 11 · alterados 3 · p/ enviar 2
+# Git status in words, for the Starship prompt:  modificados 3 · staged 2 · untracked 11 · push 2
 # Prints nothing when the tree is clean and in sync.
 
 out=$(git --no-optional-locks status --porcelain=v2 --branch --untracked-files=all 2>/dev/null) || exit 0
 
-ahead=0 behind=0 conflicted=0 deleted=0 renamed=0 modified=0 typechanged=0 staged=0 untracked=0
+ahead=0 behind=0 conflicted=0 deleted=0 renamed=0 modified=0 staged=0 untracked=0
 while IFS= read -r line; do
   case "$line" in
     '# branch.ab '*)
@@ -14,7 +14,6 @@ while IFS= read -r line; do
       xy=${line:2:2} x=${xy:0:1} y=${xy:1:1}
       [ "$x" != . ] && ((staged++))
       [ "$y" = M ] && ((modified++))
-      [ "$y" = T ] && ((typechanged++))
       { [ "$x" = D ] || [ "$y" = D ]; } && ((deleted++))
       [ "$x" = R ] && ((renamed++)) ;;
     'u '*) ((conflicted++)) ;;
@@ -28,14 +27,13 @@ parts=()
 add() { (( $2 > 0 )) && parts+=("$1 $2"); }
 add "conflitos" "$conflicted"
 add "stash" "$stashed"
-add "apagados" "$deleted"
+add "deletados" "$deleted"
 add "renomeados" "$renamed"
-add "alterados" "$modified"
-add "tipo alterado" "$typechanged"
-add "prontos p/ commit" "$staged"
-add "novos" "$untracked"
-add "p/ enviar" "$ahead"
-add "p/ baixar" "$behind"
+add "modificados" "$modified"
+add "staged" "$staged"
+add "untracked" "$untracked"
+add "push" "$ahead"
+add "pull" "$behind"
 
 (( ${#parts[@]} )) || exit 0
 printf '%s' "${parts[0]}"
